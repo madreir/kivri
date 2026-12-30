@@ -29,7 +29,7 @@ const docs = docsFor(lang);
             type="radio"
             name="example"
             value={key}
-            checked={key === 'demo'}
+            checked={key === 'cli'}
             aria-controls={'example-' + key}
           />
           <span>{t.steps[key][0]}</span>
@@ -154,8 +154,8 @@ const docs = docsFor(lang);
     min-width: 0;
     padding-bottom: 22px;
   }
-  .terminal:has([value='demo']:checked) #example-demo,
-  .terminal:has([value='app']:checked) #example-app,
+  .terminal:has([value='cli']:checked) #example-cli,
+  .terminal:has([value='status']:checked) #example-status,
   .terminal:has([value='sdk']:checked) #example-sdk,
   .terminal:has([value='release']:checked) #example-release {
     visibility: visible;
@@ -202,6 +202,7 @@ const docs = docsFor(lang);
   }
   .flag {
     white-space: nowrap;
+    color: #a9cdfb;
   }
   .command::before {
     content: '$';
@@ -209,7 +210,7 @@ const docs = docsFor(lang);
     padding-right: 1ch;
     user-select: none;
   }
-  #example-demo code::after {
+  #example-cli .command:last-child::after {
     content: '';
     display: inline-block;
     height: 1em;
@@ -303,7 +304,7 @@ const docs = docsFor(lang);
         color 0.18s,
         border-color 0.18s;
     }
-    #example-demo code::after {
+    #example-cli .command:last-child::after {
       animation: cursor 1.1s steps(2) 3;
     }
     @keyframes cursor {

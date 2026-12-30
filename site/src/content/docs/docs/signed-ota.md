@@ -1,106 +1,101 @@
 ---
-title: Signed OTA updates
-description: Try a local release, then sign and deliver a JavaScript update to a React Native app.
+title: Quick start with signed OTA updates
+description: Install the CLI, connect an existing React Native app and verify a signed update on iOS or Android.
 ---
 
-## Run the local demo
+Connect your React Native app to local Staging. Build it once, then change a line of text without reinstalling.
 
-Use Node 24 in a clean checkout. The demo creates temporary keys and a database. No phone or Docker required.
+## Install the CLI [#install-cli]
 
-```sh
-git clone https://github.com/madreir/kivri.git
-cd kivri
-npm ci --ignore-scripts
-npm ci --ignore-scripts --prefix sdk
-npm run demo
-```
-
-The SDK receives a flag immediately. The bundle arrives only after approval. A simulated restart confirms the launch. For the [local Console demo](/docs/modules/#try-a-selective-rollback) run `npm run demo:console`. For a real iOS or Android build, try the [sample app](/docs/sdk/#sample-app).
-
-## Server and keys
-
-[Start a server](/docs/server/) with `STRICT_DELIVERY=true`. [Connect the CLI](/docs/cli/) as an administrator. Create one app per platform and a deployment for each environment.
+Use **Node.js 24 and npm**. Run from the root of a clean app copy, next to `package.json`.
 
 ```sh
-kivri keygen Wallet-iOS
-kivri app add Wallet-iOS
-kivri app signing Wallet-iOS --public-key ~/.kivri/keys/Wallet-iOS/codepush-public.pem
-kivri deployment add Wallet-iOS Staging
-kivri deployment add Wallet-iOS Production
+npm install -g --ignore-scripts @kivri/cli@1.0.0
+kivri init --dry-run
 ```
 
-[Connect the SDK](/docs/sdk/) with the Staging deployment key, the public PEM and runtime `ios-42`. Use a [separate key for configuration](/docs/access/#pin-configuration-responses). Ship a native Release build before sending updates.
+Only the CLI is global. The second command previews the files, platforms and app versions without changing your project. Local Staging runs without Docker.
 
-The standard native build also saves the [local Hermes base](/docs/cli/#hermes-patches) for the first update.
+## Connect your app [#connect-app]
 
-## Release and rollback
+**Already have a Console project?** [Connect to that project](/docs/cli/#connect-a-console-project) instead of starting local Staging. If you have an existing OTA loader, [plan the transition](/docs/quick-start/#move-to-signed-ota) first.
 
-From the app root, link the project once. The CLI uses the key created for `Wallet-iOS`. For an existing PEM, [include its path when linking](/docs/cli/#push-a-signed-update).
+If the plan lists the right platforms and versions, apply it and check the connection. In a standalone npm app the CLI installs the SDK locally.
 
 ```sh
-kivri link Wallet -p ios
+kivri init
+kivri init --check
 ```
 
-After changing JavaScript, submit the update with a [scoped CI key](/docs/access/). Specify the installed binary version or omit it to use the profile. For a check without uploading the ZIP, add `--preview`.
+Look for `Local Staging is ready`. The CLI connects the native loader and creates `nowpush.config.json`. Console and the device API run on separate local ports. **Keep this profile out of production.**
+
+**No plan?** For Yarn, pnpm, Bun or a workspace, add `@kivri/react-native-sdk@1.0.0` to the app with its package manager and retry `kivri init --dry-run`. Automatic setup expects one registration in `index.js` and a standard Swift or Kotlin host. For a custom entry point, [configure the SDK manually](/docs/sdk/).
+
+## Build once in Release [#build-release]
+
+Choose one platform and follow the output of `init`.
+
+- **iOS simulator** — with Xcode on macOS, run `(cd ios && pod install)` for CocoaPods or `npx --no-install react-native spm update` for SwiftPM. Use only the command the CLI prints.
+- **Android emulator** — start the emulator and run the printed `adb reverse` command. It uses the device API port, which differs from the Console port.
+
+Build and install your app in **Release** mode using your usual tools. Open it without Metro and note the original text. Debug builds skip OTA.
+
+## Send the change [#send-update]
+
+Change a visible string in JavaScript, for example to `Hello from Staging`. Leave the installed app in place. Check the target before submitting.
 
 ```sh
-kivri push Wallet 1.0.0
-kivri ls Wallet-iOS Staging --json
+kivri deploy --plan
 ```
 
-With the default SDK, open the healthy app to download the update, then restart it. Check the label in [analytics](/docs/admin/). If the trial never confirms, the next start restores the previous working build.
-
-Use an operator key to stop new offers. Set `LABEL` to the affected release. A signed rollback creates a new release with a higher sequence. With the same key the CLI retains the verified patch descriptors of the target release. When rotating keys with `--source-public-key`, the SDK uses blocks.
+Check the platform, app version and `Staging`. The plan does not build, sign or upload. To check the signature before submitting, use the [release preview](/docs/cli/#deploy-from-the-app).
 
 ```sh
-kivri patch Wallet-iOS Staging "$LABEL" --disabled
+kivri deploy -i -c Staging
 ```
 
-For example, after a faulty v2, use the saved hash of v1 as `TRUSTED_HASH`.
+If prompted, type `ios` or `android`. Confirm with `y` only for the intended target. The CLI builds and signs one update. Note its label, usually `v1`.
+
+## Verify the launch [#verify-launch]
+
+With the default local profile, fully close and reopen the app to download the update. Check its state from the app root.
 
 ```sh
-kivri rollback Wallet-iOS Staging --target v1 \
-  --expected-label v2 --expected-hash "$TRUSTED_HASH" --interactive
+kivri status
 ```
 
-For [production rollout](/docs/rollout/), include `--allow-deployments Production` when signing only if both environments share the runtime, trust domain and compatible app configuration. Otherwise sign a separate build.
+Find the row for the platform you chose. A platform with no releases yet shows `empty`.
 
-## Targeting and flags
+- `unseen` — no report yet. Wait for the first screen and run `kivri status` again. If nothing changes, check the Release build, network and [Android port forwarding](/docs/cli/#local-build).
+- `staged` — the update is ready. Fully close and reopen the app to run it.
+- `confirmed` — a launch was reported. Check that you see **Hello from Staging** and the same release label in `kivri status`.
 
-Limit offers by installation attributes or change a [flag](/docs/flags/) independently. All attributes must match, one value per attribute is enough. Never use client attributes for authorization.
+If a trial exits before confirmation, the next launch restores the [last working bundle](/docs/sdk/#launch-recovery). For native changes, build a new binary with a new runtime.
 
-Set `LABEL` to an active release.
+**Finished testing?** Run `kivri init --stop` to stop local services. To restore unchanged project files, [undo the connection](/docs/cli/#disconnect-local). Keys and data remain on disk.
 
-```sh
-kivri patch Wallet-iOS Staging "$LABEL" --audience '{"country":["FR","IT"]}'
-```
+## After your first update [#own-server]
 
-## Match a crash report [#incident]
+### Set up your own server [#server-and-keys]
 
-Use the same app profile and binary as the report. A map can contain all your source code. Archive the final map privately, outside the prepared directory, next to the trusted build record. For Hermes use the composed Metro and Hermes map for the **exact** bytecode. Record its hash when signing an ordinary bundle.
+[Create a Staging deployment and keys](/docs/server/#server-and-keys) for each platform. If a team already manages these, [connect to their Console project](/docs/cli/#connect-a-console-project) from a clean checkout.
 
-```sh
-kivri deploy -p ios --input ./prepared --source-map "$PRIVATE_MAP" \
-  --data-version 2 --reads-data 1..3 --rollout 5 --preview
-```
+### Release and rollback [#release-and-rollback]
 
-This example writes storage format 2 and can read 1 through 3. Replace the numbers with formats you tested. Pass the same optional arguments to [both protected jobs](/docs/fingerprint/#reviewed-release). Only the map’s SHA-256 goes into the signed scope. The CLI accepts local v3 maps up to 128 MiB, including inline indexed sections. It does not retrieve remote sections.
+After [linking your app](/docs/cli/#push-a-signed-update), you can send subsequent updates with a command such as `kivri push Wallet 1.0.0`. If a release fails, [pause new offers](/docs/rollout/#stop-or-recover) first.
 
-In Recovery open **Match a crash report**. Compare the app, environment, platform, binary, runtime, label, sequence and full package hash with the [launch tags](/docs/sdk/#launch-context). Set `PACKAGE_HASH` to the reported hash. Use a viewer account. Select one frame command below.
+### Targeting and flags [#targeting-and-flags]
 
-```sh
-kivri trace v2 -p ios --expected-hash "$PACKAGE_HASH" --source-map "$PRIVATE_MAP" --line 40 --column 7 --json
-kivri trace v2 -p ios --expected-hash "$PACKAGE_HASH" --source-map "$PRIVATE_MAP" --offset 129828 --json
-```
+[Limit a release to a group](/docs/rollout/#targeting-and-flags) or [change a feature flag](/docs/flags/) independently of the bundle.
 
-Use one-based line and column for JavaScript, or the zero-based Hermes bytecode offset for a frame in the exact bundle. A missing or mismatched map cannot identify a line. The CLI verifies the release signature against the local public keys and returns the basename and coordinates. `revision` is the current server revision. The device does not attest it.
+### Match a crash report [#incident]
 
-Inspect **Release and flags** or append `--changes` to `bundle recovery`. The feed shows up to six recent events for this label, six applied settings events in the deployment and the last reported failure for this label in the selected window. This order reflects receipt times. It cannot establish cause. Check the actual change and approved fallback before disabling a flag.
+Use the package hash and a private source map to [locate a stack frame with `kivri trace`](/docs/doctor/#incident).
 
-## Check saved data before rollback [#saved-data]
+### Check data before rollback [#saved-data]
 
-Pause new offers first. A failed trial can revert on reopening. A device that already confirmed the faulty update needs a newer signed release. Confirm recovery only after the same installation reports the fix. Treat missing reports as unknown.
+[Verify that the old code can read recent data](/docs/rollout/#saved-data). If it cannot, ship a compatible fix.
 
-The CLI and server compare the target’s signed read interval with all later declared writes for this runtime in this deployment, including paused and intermediate releases. `--data-version N` alone declares that only N can be read. An incompatible write blocks rollback. Publish compatible corrective code instead. Missing declarations require a manual check against copies of recent data, followed by terminal confirmation or `--data-compatible` in a separately authorized operator job. Use a fresh authorization after changes.
+## Explore the demo [#run-the-local-demo]
 
-This check assumes truthful declarations and complete local history. Also test embedded code, older native versions, other runtimes and shared storage. Keep trial writes reversible until `ready()`. Offline native recovery cannot consult the server.
+[Open the Console demo](/demo/?lang=en) in your browser. Review a release and try a rollback with sample data. To see an update on a device, [try the timer app](/docs/sdk/#first-bundle-from-console).

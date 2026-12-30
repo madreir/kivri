@@ -1,27 +1,43 @@
 ---
-title: Документация Kivri
-description: Подпишите обновление React Native, управляйте раскаткой и следите за флагами функций.
+title: Начало работы
+description: Подключите приложение React Native, выпустите подписанное обновление в Staging и проверьте первый запуск.
 ---
 import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-Обновления React Native и флаги функций [бесплатны на вашем сервере](/ru/docs/licensing/). [Попробуйте демо](/ru/docs/signed-ota/#run-the-local-demo) с Node 24. Оно создаст временные ключи и имитирует работу устройства.
+Kivri доставляет подписанные обновления JavaScript и ресурсов в приложения React Native на iOS и Android. На своём сервере [все функции бесплатны](/ru/docs/licensing/).
 
-## Начало работы [#start-here]
+## Подключить приложение [#start-here]
+
+Нужны **Node.js 24 и npm**. Выполните обе команды в корне временной копии приложения.
+
+```sh
+npm install -g --ignore-scripts @kivri/cli@1.0.0
+kivri init --dry-run
+```
+
+Первая команда установит CLI глобально. Вторая покажет план, не меняя файлы. Когда вы примените план в отдельном проекте на npm, CLI добавит SDK в зависимости приложения.
+
+**[Выпустить первое подписанное обновление →](/ru/docs/signed-ota/#connect-app)**
+
+## Другие сценарии [#choose-an-integration]
 
 <CardGrid>
-  <LinkCard title="Выпустить обновление" description="Создайте приложение, подпишите релиз для Staging и проверьте откат." href="/ru/docs/signed-ota/" />
-  <LinkCard title="Подключить React Native" description="Настройте iOS и Android и подтвердите успешный запуск." href="/ru/docs/sdk/" />
-  <LinkCard title="Запустить сервер" description="Оцените ресурсы и запустите API и Console." href="/ru/docs/server/" />
-  <LinkCard title="Конструктор запросов API" description="Измените пример и скопируйте запрос для CI." href="/ru/docs/explorer/" />
+  <LinkCard title="Уже есть Console" description="Подключитесь к Staging вашей команды по инструкции из обзора проекта." href="/ru/docs/cli/#connect-a-console-project" />
+  <LinkCard title="Выпустить ещё одно обновление" description="Сверьте цель, проверьте пакет и отправьте его на согласование." href="/ru/docs/cli/#deploy-from-the-app" />
+  <LinkCard title="Настроить SDK вручную" description="Сохраните свой нативный загрузчик или укажите, когда первый экран готов к работе." href="/ru/docs/sdk/" />
+  <LinkCard title="Развернуть сервер" description="Оцените ресурсы и запустите API и Console через Docker Compose." href="/ru/docs/server/" />
 </CardGrid>
 
-## Выбор интеграции [#choose-an-integration]
+Уже используете CodePush? [Спланируйте переход](/ru/docs/quick-start/#move-to-signed-ota) до замены загрузчика.
 
-- **Один бандл** — [проверьте релиз](/ru/docs/preview/) и [увеличивайте охват поэтапно](/ru/docs/rollout/). Для изменений нативного кода нужна новая сборка.
-- **Несколько команд** — [попробуйте откатить один модуль](/ru/docs/modules/#try-a-selective-rollback) с помощью `npm run demo:console`.
-- **Только флаги** — [получайте настройки](/ru/docs/sdk/#signed-settings-without-react) и [согласовывайте изменения](/ru/docs/settings-review/).
-- **Существующий клиент CodePush** — используйте [отдельный сервер для ZIP](/ru/docs/quick-start/). В строгом режиме этот протокол отключён.
+## После подключения [#develop-and-verify]
 
-## Разработка и проверка [#develop-and-verify]
+- **Выпустить исправление** — [проверьте аудиторию](/ru/docs/preview/), [расширяйте охват поэтапно](/ru/docs/rollout/) и [следите за восстановлением](/ru/docs/admin/#recovery-after-a-failure).
+- **Изменить поведение функции** — [подключите флаги](/ru/docs/sdk/#signed-settings-without-react) и [согласуйте настройки](/ru/docs/settings-review/).
+- **Разделить работу между командами** — [выберите схему модулей](/ru/docs/modules/) и [подпишите набор](/ru/docs/module-release/).
 
-[Подготовка к продакшену](/ru/docs/production/) · [Docs MCP](/ru/docs/ai/) · [Руководства в Markdown](/llms.txt)
+[Команды CLI](/ru/docs/cli/) · [Конструктор запросов API](/ru/docs/explorer/) · [Подготовка к продакшену](/ru/docs/production/) · [Docs MCP](/ru/docs/ai/) · [Статьи в Markdown](/llms.txt)
+
+## Посмотреть демо [#demo]
+
+[Откройте Console с тестовыми данными](/demo/?lang=ru) или [проверьте обновление на таймере](/ru/docs/sdk/#first-bundle-from-console).

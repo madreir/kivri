@@ -3,126 +3,41 @@ title: React Native SDK
 description: Install the native loader, confirm a working launch and choose when to download updates.
 ---
 
-## First bundle from Console
+For a standard app, [connect with the CLI](/docs/signed-ota/). If your team runs Console, [use its project overview](/docs/cli/#connect-a-console-project). Both paths install the SDK in a standalone npm app. **Already connected?** Skip to [launch recovery](#launch-recovery) or [delivery timing](#delivery-timing).
 
-Use Node 24, CocoaPods and the Android tools in a checkout with the matching Console, server, CLI and SDK. Use a disposable simulator and emulator. For one platform append `-- ios` or `-- android` to the last command.
+## Manual SDK installation [#connect-a-native-project]
 
-```sh
-npm ci --ignore-scripts
-npm ci --ignore-scripts --prefix sdk
-npm ci --ignore-scripts --prefix example
-npm run demo:project
-```
-
-Open the printed Console URL and use the key from the indicated file. Create **Timer** with iOS and Android. In a second terminal go to **Release project**. The temporary CLI is signed in. Run **Plan**, then **Connect the SDK** from the overview. Keep the startup option selected.
-
-In the demo terminal, type `build`. Use one running, clean iOS simulator and one Android emulator. With multiple targets, set `KIVRI_IOS_SIMULATOR` to a booted UDID and `ANDROID_SERIAL` to an emulator serial before starting the demo. The helper builds and opens the Release apps and forwards the local Android port. For manual builds, expand the instructions by platform instead.
-
-Wait for **25:00** on each device and for both SDK checks in the overview. Type `update` in the demo terminal. It changes only the temporary copy of `src/session.json`. In **Release project**, run both commands from the overview and confirm each Staging target.
-
-After publication, type `open` in the demo terminal. For manual builds, close and reopen the apps yourself. Look for green **15:00** and `v1`. If the download takes longer than two seconds, reopen again. Check both launch reports with `stats`.
-
-After both apps confirm v1, type `second`. In [New bundle](/docs/rollout/#manual-rollout-in-console) submit v2 for each Staging target at 5%. Run `open` and `stats` after each change. Increase to 25%, 50%, 75% and 100% in the overview. Devices outside the rollout keep **15:00**. At 100% confirm **45:00** and `v2` on both devices. In Releases roll each app back to v1. Run `open` again and check for **15:00** under `v3`.
-
-Type `quit` to remove the sandbox and its own Android port mapping. Remove the test apps separately.
-
-After `ready()`, `client.getConfirmedLabel()` returns the confirmed OTA label. It returns `undefined` until confirmation and for the embedded bundle. A pending update leaves this label unchanged.
-
-## Failed launch drill
-
-Start a fresh local project with this command. Use the same setup, `build` and `update` steps as above.
-
-```sh
-npm run demo:project -- both --recovery
-```
-
-The disposable timer uses fresh test IDs selected for the first 5% of both releases. Submit v1 paused, choose **Start with a plan** in each Staging release, then type `open`. Check **15:00** and wait for both to reach 100% after one minute. Type `broken` instead of `second`. Submit both paused v2 bundles and start their plans. Type `open` to see the test screen without `ready()`, then `open` again to restore v1. Check `stats`, the [automatic stop](/docs/rollout/#start-paused-and-monitor-a-stage) at 5% and **Recovery**. Use `quit` for cleanup. The single-device threshold is for this drill only.
-
-## After ready
-
-A confirmed bundle stays installed across restarts. If a later error breaks a critical flow, use your error boundary to call `void client.reportRuntimeFailure()`. With `withNowPush`, obtain the callback inside the app once per component render and call it from the error handler.
-
-```tsx
-import { useReportRuntimeFailure } from '@kivri/react-native-sdk/react';
-
-function Checkout() {
-  const reportFailure = useReportRuntimeFailure();
-  return (
-    <CheckoutBoundary onError={reportFailure}>
-      <PaymentScreen />
-    </CheckoutBoundary>
-  );
-}
-```
-
-The method takes no arguments. It reports the confirmed OTA label without an exception message or stack. A result of `true` means the SDK saved the report for delivery. Offline reports can retry on a subsequent startup or sync. Before `ready()`, on the built-in version or after a repeat on this client it returns `false`. A process that dies before reporting leaves no such signal. Keep external crash monitoring and reserve this call for critical failures.
-
-```sh
-npm run demo:project -- both --after-ready
-```
-
-Run the [timer flow](#failed-launch-drill) on a fresh project using the command above. After `broken`, open v2 and verify **45:00**. A render error 15 seconds after confirmation triggers a report and the [automatic stop](/docs/rollout/#start-paused-and-monitor-a-stage) on each platform. Reopening keeps v2. Sign a rollback to v1 in each Staging environment, then type `open` to confirm **15:00 · v3**. Check **Recovery for v2**.
-
-## React Native New Architecture
-
-The `@kivri/react-native-sdk` SDK supports iOS and Android through the native module interop layer. Use a Release build. Debug builds skip OTA. [Existing CodePush clients](/docs/quick-start/) use a separate protocol.
-
-## Sample app
-
-Try a real signed update and rollback with the focus timer in `example/`. Use Node 24 and a React Native 0.87.1 toolchain. From the repository root, choose `ios`, `android` or `both`.
-
-```sh
-npm ci --ignore-scripts
-npm ci --ignore-scripts --prefix sdk
-npm ci --ignore-scripts --prefix example
-npm run demo:example -- both
-```
-
-The command creates a temporary app, a strict local server and separate signing keys. Leave it running. In another terminal, open the **Release project** path it prints. Use a test simulator or emulator.
-
-- **iOS** — run `(cd ios && pod install) && npm run ios:release`.
-- **Android** — run the printed `adb reverse` command, then `npm run android:release`.
-
-When you see **25:00**, type `ios` or `android` in the first terminal. Tap **Check for updates**. After verification, fully close and reopen the app. You should see a green **15:00** timer. Repeat for **45:00**, then for a signed rollback to **15:00**. Enter `stats` to check the launch reports. Remove the Android port mapping with `adb reverse --remove tcp:PORT` using the printed port. Enter `quit` to delete the temporary server data, keys and app sources.
-
-The original checkout has an empty profile and runs offline. To use your own server, follow the steps below and skip `--sdk` if the SDK is installed.
-
-## Connect a native project
-
-[Create the deployment](/docs/signed-ota/#server-and-keys). Install the [CLI](/docs/cli/#install-and-log-in) and open the root of your React Native app. Set `IOS_STAGE_KEY` to the public deployment ID and `CONFIG_PUBLIC_PEM` to the path of the public configuration key. Replace the device URL.
-
-For signed settings, [configure the server key](/docs/access/#pin-configuration-responses) first. If you only run the minimal local server, omit `--config-public-key "$CONFIG_PUBLIC_PEM"`. Settings then rely on HTTPS.
-
-On the machine that ran `kivri keygen Wallet-iOS`, `init` finds the public release key. Otherwise add `--public-key "$RELEASE_PUBLIC_PEM"` with the public PEM path.
-
-Use [CLI](/docs/cli/#install-and-log-in) and SDK 1.0.0 together. Rebuild the native app after installation.
-
-When upgrading from 0.1.0, remove the old SDK dependency before installing `@kivri/react-native-sdk`. Update imports, including the `/react` entry point, then refresh native dependencies on iOS and rebuild each native app. Keep your existing deployment keys and signing keys.
+Choose manual setup for a custom host or readiness check. Use CLI and SDK 1.0.0 together. Install the SDK in your app root.
 
 ```sh
 npm install --ignore-scripts --save-exact @kivri/react-native-sdk@1.0.0
+```
+
+[Create the deployment](/docs/server/#server-and-keys). Install the [CLI](/docs/cli/#install-and-log-in) and open the root of your React Native app. Set `IOS_STAGE_KEY` to the public deployment ID and `CONFIG_PUBLIC_PEM` to the path of the public configuration key. Replace the device URL.
+
+For signed settings, [configure the server key](/docs/access/#pin-configuration-responses). Keep private keys outside the app.
+
+On the machine that ran `kivri keygen Wallet-iOS`, `init` finds the public release key. Otherwise add `--public-key "$RELEASE_PUBLIC_PEM"` with the public PEM path.
+
+```sh
 kivri init Wallet-iOS Staging -p ios -t 1.0.0 --runtime ios-42 \
   --server https://updates.example.org --deployment-key="$IOS_STAGE_KEY" \
-  --config-public-key "$CONFIG_PUBLIC_PEM"
+  --config-public-key "$CONFIG_PUBLIC_PEM" --dry-run
 ```
+
+Check the planned changes to `nowpush.config.json` and the native host. Repeat the command **without** `--dry-run` to apply. For Android, use `-p android` with its own app, keys and runtime. Check custom loaders manually and run [doctor](/docs/doctor/).
 
 For iOS, use just the method printed by the CLI. With SwiftPM run `npx --no-install react-native spm update` in the app root. With CocoaPods run `(cd ios && pod install)`. React Native 0.89 can retain a Podfile when SwiftPM is active. The `.spm-injected.json` marker in the Xcode project takes precedence.
 
-Use `--dry-run` to preview changes to `nowpush.config.json` and the Swift or Kotlin host. For Android repeat `init` with `-p android`, its own app, keys and runtime. Review custom loaders manually, run [doctor](/docs/doctor/) and rebuild. Native changes require a new runtime and binary.
-
-### Installed app version [#installed-version]
-
-The 1.0.0 native loader exposes `CFBundleShortVersionString` on iOS and `versionName` on Android. The SDK checks it against `appVersion` before requesting an installation ID. Use a numeric version such as `1.0.0`. A native `1.0` also matches that profile. A missing value or a suffix blocks the connection. Fix the profile or build and use a new runtime.
-
-Each new journal records the exact native value. When replacing an app, a different or unrecorded value in the same runtime directory keeps the app on its embedded bundle. Pending and confirmed downloads stay on disk with their sequence floor. Leave that directory alone. Rebuild with a fresh runtime when moving from 0.3.0 or changing native code, even when the version name stays the same. The version check does not compare build numbers, dependencies or architectures. Existing 0.3.0 binaries retain their original loader. Custom stores without `binaryVersion` skip this check.
-
-[Version from the built app](/docs/fingerprint/#built-version)
+Then [connect React](#connect-react-18) and rebuild in Release. Native changes require a new runtime and binary.
 
 ## Connect React 18+
 
+Use this example only for manual setup. If `index.js` already uses `withNowPush`, the wrapper creates the client. Skip to [launch recovery](#launch-recovery).
+
 Create one client per JS runtime. Implement `getInstallationId` with a persistent random ID. Supply your own `Screen` and set `healthy` only after the first usable screen has loaded its local data.
 
-```tsx
+```tsx title="App.tsx"
 import { useEffect, useState } from 'react';
 import { NativeModules, Platform } from 'react-native';
 import {
@@ -158,6 +73,20 @@ function Home({ healthy }: { healthy: boolean }) {
 }
 ```
 
+## React Native New Architecture
+
+The `@kivri/react-native-sdk` SDK supports iOS and Android through the native module interop layer. Use a Release build. Debug builds skip OTA. [Existing CodePush clients](/docs/quick-start/) use a separate protocol.
+
+When upgrading from 0.1.0, remove the old SDK dependency before installing `@kivri/react-native-sdk`. Update imports, including the `/react` entry point, then refresh native dependencies on iOS and rebuild each native app. Keep your existing deployment keys and signing keys.
+
+### Installed app version [#installed-version]
+
+The 1.0.0 native loader exposes `CFBundleShortVersionString` on iOS and `versionName` on Android. The SDK checks it against `appVersion` before requesting an installation ID. Use a numeric version such as `1.0.0`. A native `1.0` also matches that profile. A missing value or a suffix blocks the connection. Fix the profile or build and use a new runtime.
+
+Each new journal records the exact native value. When replacing an app, a different or unrecorded value in the same runtime directory keeps the app on its embedded bundle. Pending and confirmed downloads stay on disk with their sequence floor. Leave that directory alone. Rebuild with a fresh runtime when moving from 0.3.0 or changing native code, even when the version name stays the same. The version check does not compare build numbers, dependencies or architectures. Existing 0.3.0 binaries retain their original loader. Custom stores without `binaryVersion` skip this check.
+
+[Version from the built app](/docs/fingerprint/#built-version)
+
 ### Device requests [#device-requests]
 
 The server signs settings for five minutes. The SDK rejects expired replies and any expiry more than 330 seconds ahead of device time. If either clock warning appears, check UTC on the device and server, the network delay and [the monitoring rule](/docs/operations/#monitoring). Keep local defaults until the next verified response.
@@ -169,6 +98,27 @@ If the host supplies `fetch` to `createClient` or `createNativeClient`, preserve
 ## Launch recovery
 
 By default `useOTA` calls `ready()` and then `sync()`. The next cold start tries the verified update. If the process exits before confirmation, the following start restores the last working or embedded bundle. A force quit counts too. The sequence floor stays in force.
+
+## After ready
+
+A confirmed bundle stays installed across restarts. If a later error breaks a critical flow, use your error boundary to call `void client.reportRuntimeFailure()`. With `withNowPush`, obtain the callback inside the app once per component render and call it from the error handler.
+
+```tsx
+import { useReportRuntimeFailure } from '@kivri/react-native-sdk/react';
+
+function Checkout() {
+  const reportFailure = useReportRuntimeFailure();
+  return (
+    <CheckoutBoundary onError={reportFailure}>
+      <PaymentScreen />
+    </CheckoutBoundary>
+  );
+}
+```
+
+The method takes no arguments. It reports the confirmed OTA label without an exception message or stack. A result of `true` means the SDK saved the report for delivery. Offline reports can retry on a subsequent startup or sync. Before `ready()`, on the built-in version or after a repeat on this client it returns `false`. A process that dies before reporting leaves no such signal. Keep external crash monitoring and reserve this call for critical failures.
+
+After `ready()`, `client.getConfirmedLabel()` returns the confirmed OTA label. It returns `undefined` until confirmation and for the embedded bundle. A pending update leaves this label unchanged.
 
 ## Delivery timing
 
@@ -274,4 +224,77 @@ const context = await client.getReleaseContext();
 Sentry.setTags(context.tags);
 ```
 
-`unknown` means the active code was not established. `embedded` identifies the built-in bundle. `trial` is a first attempt, `starting` a previously accepted bundle before confirmation and `confirmed` a successful OTA startup on this client. A pending download never becomes the active label. Missing identifiers stay absent. Inspect your reporting provider’s other data and consent settings independently. JS cannot record a process that died before it ran. Keep native crash monitoring. [Match a frame locally](/docs/signed-ota/#incident).
+`unknown` means the active code was not established. `embedded` identifies the built-in bundle. `trial` is a first attempt, `starting` a previously accepted bundle before confirmation and `confirmed` a successful OTA startup on this client. A pending download never becomes the active label. Missing identifiers stay absent. Inspect your reporting provider’s other data and consent settings independently. JS cannot record a process that died before it ran. Keep native crash monitoring. [Match a frame locally](/docs/doctor/#incident).
+
+## Examples and failure drills [#examples]
+
+Use Node.js 24 in a separate [Kivri checkout](https://github.com/madreir/kivri). Run the commands in this section from its root, outside your own app.
+
+### First bundle from Console
+
+Use Node 24, CocoaPods and the Android tools in a checkout with the matching Console, server, CLI and SDK. Use a disposable simulator and emulator. For one platform append `-- ios` or `-- android` to the last command.
+
+```sh
+npm ci --ignore-scripts
+npm ci --ignore-scripts --prefix sdk
+npm ci --ignore-scripts --prefix example
+npm run demo:project
+```
+
+Open the printed Console URL and use the key from the indicated file. Create **Timer** with iOS and Android. In a second terminal go to **Release project**. The temporary CLI is signed in. Run **Plan**, then **Connect the SDK** from the overview. Keep the startup option selected.
+
+In the demo terminal, type `build`. Use one running, clean iOS simulator and one Android emulator. With multiple targets, set `KIVRI_IOS_SIMULATOR` to a booted UDID and `ANDROID_SERIAL` to an emulator serial before starting the demo. The helper builds and opens the Release apps and forwards the local Android port. For manual builds, expand the instructions by platform instead.
+
+Wait for **25:00** on each device and for both SDK checks in the overview. Type `update` in the demo terminal. It changes only the temporary copy of `src/session.json`. In **Release project**, run both commands from the overview and confirm each Staging target.
+
+After publication, type `open` in the demo terminal. For manual builds, close and reopen the apps yourself. Look for green **15:00** and `v1`. If the download takes longer than two seconds, reopen again. Check both launch reports with `stats`.
+
+After both apps confirm v1, type `second`. In [New bundle](/docs/rollout/#manual-rollout-in-console) submit v2 for each Staging target at 5%. Run `open` and `stats` after each change. Increase to 25%, 50%, 75% and 100% in the overview. Devices outside the rollout keep **15:00**. At 100% confirm **45:00** and `v2` on both devices. In Releases roll each app back to v1. Run `open` again and check for **15:00** under `v3`.
+
+Type `quit` to remove the sandbox and its own Android port mapping. Remove the test apps separately.
+
+### Failed launch drill
+
+Start a fresh local project with this command. Use the same setup, `build` and `update` steps as above.
+
+```sh
+npm run demo:project -- both --recovery
+```
+
+The disposable timer uses fresh test IDs selected for the first 5% of both releases. Submit v1 paused, choose **Start with a plan** in each Staging release, then type `open`. Check **15:00** and wait for both to reach 100% after one minute. Type `broken` instead of `second`. Submit both paused v2 bundles and start their plans. Type `open` to see the test screen without `ready()`, then `open` again to restore v1. Check `stats`, the [automatic stop](/docs/rollout/#start-paused-and-monitor-a-stage) at 5% and **Recovery**. Use `quit` for cleanup. The single-device threshold is for this drill only.
+
+### Test a failure after ready() [#after-ready-drill]
+
+```sh
+npm run demo:project -- both --after-ready
+```
+
+Run the [timer flow](#failed-launch-drill) on a fresh project using the command above. After `broken`, open v2 and verify **45:00**. A render error 15 seconds after confirmation triggers a report and the [automatic stop](/docs/rollout/#start-paused-and-monitor-a-stage) on each platform. Reopening keeps v2. Sign a rollback to v1 in each Staging environment, then type `open` to confirm **15:00 · v3**. Check **Recovery for v2**.
+
+### Sample app
+
+Try a real signed update and rollback with the focus timer in `example/`. Use Node 24 and a React Native 0.87.1 toolchain. From the repository root, choose `ios`, `android` or `both`.
+
+```sh
+npm ci --ignore-scripts
+npm ci --ignore-scripts --prefix sdk
+npm ci --ignore-scripts --prefix example
+npm run demo:example -- both
+```
+
+The command creates a temporary app, a strict local server and separate signing keys. Leave it running. In another terminal, open the **Release project** path it prints. Use a test simulator or emulator.
+
+- **iOS** — run `(cd ios && pod install) && npm run ios:release`.
+- **Android** — run the printed `adb reverse` command, then `npm run android:release`.
+
+When you see **25:00**, type `ios` or `android` in the first terminal. Tap **Check for updates**. After verification, fully close and reopen the app. You should see a green **15:00** timer. Repeat for **45:00**, then for a signed rollback to **15:00**. Enter `stats` to check the launch reports. Remove the Android port mapping with `adb reverse --remove tcp:PORT` using the printed port. Enter `quit` to delete the temporary server data, keys and app sources.
+
+### Simulate an update without a device [#terminal-demo]
+
+```sh
+npm ci --ignore-scripts
+npm ci --ignore-scripts --prefix sdk
+npm run demo
+```
+
+A temporary server and a simulated device check approval, download and launch.

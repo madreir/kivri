@@ -8,7 +8,7 @@
   "scripts": {
     "console:demo": "npm --prefix ../admin run build:demo",
     "dev": "npm run console:demo && astro dev",
-    "build": "npm run console:demo && astro build && node scripts/build-mcp.mjs dist",
+    "build": "npm run console:demo && astro build --force && node scripts/build-mcp.mjs dist",
     "preview": "astro preview",
     "build:pages": "node scripts/build-pages.mjs",
     "build:docs": "node scripts/build-docs.mjs && node scripts/build-mcp.mjs dist-docs"

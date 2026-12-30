@@ -44,6 +44,14 @@ test(
 
     const index = await (await fetch(origin + '/llms.txt')).text();
     for (const prefix of ['', '/ru', '/de']) {
+      const demo = origin + '/demo/?lang=' + (prefix.slice(1) || 'en');
+      const guide = await (await fetch(origin + prefix + '/docs/signed-ota.md')).text();
+      assert(guide.includes('(' + demo + ')'));
+      const response = await fetch(demo);
+      assert.equal(response.status, 200);
+      const script = (await response.text()).match(/<script [^>]*src="(\.\/assets\/[^"]+\.js)"/);
+      assert(script, 'Console demo entry missing');
+      assert.equal((await fetch(new URL(script[1], demo))).status, 200);
       const full = await (await fetch(origin + prefix + '/llms-full.txt')).text();
       const sdk = await (await fetch(origin + prefix + '/docs/sdk.md')).text();
       assert(sdk.startsWith('# ') && full.includes(sdk));

@@ -68,9 +68,62 @@
   gap: 0.6rem;
 }
 
-/* Syntax highlighting in grayscale: structure from weight, not hue. */
-.expressive-code pre {
-  filter: grayscale(1);
+/* Keep Copy discoverable without hovering. Expressive Code reserves the first line. */
+.sl-markdown-content .expressive-code .copy button {
+  opacity: 0.85;
+}
+.sl-markdown-content .expressive-code pre.wrap .ec-line .code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Distinguish a wrapped argument from the start of the next command. */
+.sl-markdown-content .expressive-code pre.wrap[data-language='sh'] .ec-line .code {
+  --continuation: calc(var(--ecIndent, 0ch) + 2ch);
+  padding-inline-start: calc(var(--ec-codePadInl) + var(--continuation) - var(--ecGtrBrdWd));
+  text-indent: calc(-1 * var(--continuation));
+}
+.sl-markdown-content .expressive-code pre[data-language='sh'] .code > span {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
+@media (max-width: 40rem) {
+  .content-panel h1 {
+    font-size: 1.8rem;
+    margin-top: 0.65rem;
+  }
+  .main-pane .content-panel {
+    padding-top: 1.25rem;
+  }
+  .main-pane .content-panel + .content-panel {
+    padding-top: 0;
+  }
+  .sl-markdown-content .expressive-code {
+    --ec-codeFontSize: 0.8125rem;
+  }
+}
+/* Keep short flags together and let longer paths wrap within the column. */
+.sl-markdown-content :not(pre) > code {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: text-top;
+  line-height: 1.35;
+  border-radius: 0.3rem;
+  overflow-wrap: anywhere;
+}
+.sl-markdown-content h2 {
+  font-size: clamp(1.38rem, 2vw, 1.7rem);
+  letter-spacing: -0.025em;
+}
+.sl-markdown-content h3 {
+  font-size: 1.2rem;
+}
+.sl-markdown-content .sl-link-card {
+  border-radius: 0.65rem;
+  box-shadow: none;
+}
+.sl-markdown-content .sl-link-card:is(:hover, :focus-within) {
+  border-color: var(--sl-color-gray-3);
 }
 
 /* Let the article, its outline and the chapter list share a single background. */
@@ -85,7 +138,7 @@
   min-width: 0;
 }
 .content-panel {
-  padding-block: clamp(2rem, 4vw, 4.25rem) 1.5rem;
+  padding-block: clamp(1.5rem, 3vw, 3rem) 1rem;
 }
 .content-panel + .content-panel {
   padding-top: 0.75rem;
@@ -100,7 +153,7 @@
   line-height: 1.5;
 }
 .sl-markdown-content .level-h2:not(:first-child) {
-  margin-top: clamp(2.6rem, 4vw, 4rem);
+  margin-top: clamp(2rem, 3vw, 2.75rem);
 }
 .sidebar-content {
   padding-top: 1.75rem;
@@ -121,7 +174,7 @@
     border-inline-start: none;
   }
   .right-sidebar-panel {
-    padding: clamp(2rem, 4vw, 4.25rem) 1rem 2rem 0;
+    padding: clamp(1.5rem, 3vw, 3rem) 1rem 2rem 0;
   }
   .right-sidebar-panel .sl-container {
     width: auto;

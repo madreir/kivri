@@ -3,17 +3,11 @@ title: Console
 description: Review an update, follow its rollout and find a previous release.
 ---
 
-The demo opens the Wallet project. In **Awaiting review**, select **Release v4** for Wallet-iOS / Production. Approve 10%, simulate the next stage and open **Analytics → Comparison**. Pause the release and roll back to v3. Switch to Sam for independent approval. Files, signatures, notifications and metrics are simulated. Reloading resets the data and keeps the selected screen.
+Open the address printed by `kivri init` or `http://127.0.0.1:8080` after [starting Compose](/docs/server/). Sign in with a [personal key](/docs/access/) or [corporate account](/docs/identity/). Keep Console private. The current Console keeps a personal key in memory until reload. Corporate login uses an HttpOnly cookie. Serve the API on the same origin as Console, normally at `/api`.
 
-For a failure after `ready()`, open **Projects → Transit** in the demo. iOS has already confirmed v3. Open **Transit-Android / Production**, choose **Roll back to v1** and approve v3 as Sam. The counter stays at 0 of 1 until you choose **Simulate launch**. Check **Recovery for v2** to see the sequence of reports.
+## Send a bundle [#send-bundle]
 
-Use the button next to the breadcrumbs to expand the sidebar. On desktop press `Ctrl+K` or `⌘K`, type a project or app name and choose a result with the arrow keys and Enter. Escape closes search. Use the globe for language and the moon or sun for appearance. On a phone, open the menu for the theme switch.
-
-For a local API, run `npm run demo:console` or open `http://127.0.0.1:8080` after [starting Compose](/docs/server/). Sign in with a [personal key](/docs/access/) or [corporate account](/docs/identity/). Keep Console private. The current Console keeps a personal key in memory until reload. Corporate login uses an HttpOnly cookie. Serve the API on the same origin as Console, normally at `/api`.
-
-For a second update, [choose a starting percentage](/docs/rollout/#manual-rollout-in-console), check reports by release and expand from the overview. The Releases page offers signed rollback.
-
-For a new project, [connect Staging](/docs/cli/#connect-a-console-project) from the overview or try the [timer walkthrough](/docs/sdk/#first-bundle-from-console). The overview updates automatically. After the first SDK check, copy the command for each platform and confirm Staging in the terminal. For the first 24 hours of an active v1 at 100%, the overview shows which app still needs a restart. A download counts as an install only after a confirmed launch.
+For a new project, [connect Staging](/docs/cli/#connect-a-console-project) from the overview. The overview updates automatically. After the first SDK check, copy the command for each platform and confirm Staging in the terminal. For the first 24 hours of an active v1 at 100%, the overview shows which app still needs a restart. A download counts as an install only after a confirmed launch.
 
 1. Choose or create a [project](/docs/projects/). In **Project overview**, select iOS or Android and click **New bundle**. Check the app and deployment. Start with Staging for a test device.
 2. Run the command in your connected app or upload the signed ZIP and `.zip.json` from [CI](/docs/cli/). Check the runtime, hash, audience and rollout in the preview. Keep private keys in CI.
@@ -21,7 +15,11 @@ For a new project, [connect Staging](/docs/cli/#connect-a-console-project) from 
 
 In **New bundle** or an empty deployment, pick **Plan**, **Preview**, **Submit** or **ZIP**. Copy one command for the [CLI](/docs/cli/#deploy-from-the-app). A project supplies the platform. For a standalone app, choose it manually. Submit asks for confirmation in the terminal. Use **Edit JSON** only to enter or correct metadata.
 
+For a second update, [choose a starting percentage](/docs/rollout/#manual-rollout-in-console), check reports by release and expand from the overview. The Releases page offers signed rollback.
+
 ## Find a task
+
+Use the button next to the breadcrumbs to expand the sidebar. On desktop press `Ctrl+K` or `⌘K`, type a project or app name and choose a result with the arrow keys and Enter. Escape closes search. Use the globe for language and the moon or sun for appearance. On a phone, open the menu for the theme switch.
 
 | Task | Where to go |
 | --- | --- |
@@ -53,3 +51,11 @@ Open **Analytics → Recovery** or [use the CLI](/docs/cli/#track-recovery). Sel
 - **Launched** requires a successful launch report. This release and a newer compatible release are counted separately. No confirmation means the outcome remains unknown.
 
 The period uses server receipt times. Delivery problems do not count toward the automatic launch stop. Older clients may only report a rejected attempt.
+
+## Explore the demo [#console-demo]
+
+[Open Console in the browser](/demo/?lang=en) · [Try the timer app](/docs/sdk/#first-bundle-from-console)
+
+The demo opens the Wallet project. In **Awaiting review**, select **Release v4** for Wallet-iOS / Production. Approve 10%, simulate the next stage and open **Analytics → Comparison**. Pause the release and roll back to v3. Switch to Sam for independent approval. Files, signatures, notifications and metrics are simulated. Reloading resets the data and keeps the selected screen.
+
+For a failure after `ready()`, open **Projects → Transit** in the demo. iOS has already confirmed v3. Open **Transit-Android / Production**, choose **Roll back to v1** and approve v3 as Sam. The counter stays at 0 of 1 until you choose **Simulate launch**. Check **Recovery for v2** to see the sequence of reports.

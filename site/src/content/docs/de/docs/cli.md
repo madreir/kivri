@@ -5,32 +5,49 @@ description: Verbinden Sie die CLI mit der Verwaltungs-API und bereiten Sie ein 
 
 ## Installation und Anmeldung [#install-and-log-in]
 
-Das Paket [`@kivri/cli`](https://www.npmjs.com/package/@kivri/cli) enthält den Befehl `kivri`. Verwenden Sie Node 24. Prüfen Sie bei der Offline-Installation `artifacts/SHA256SUMS` im entpackten Paket. Leiten Sie den Schlüssel aus dem Secrets-Manager an `kivri login --server https://admin.example.org/api --key-stdin` weiter. Die CLI prüft den Schlüssel und speichert nur die URL in `~/.kivri.json` (0600). Jeder weitere authentifizierte Befehl fragt einmal nach dem Schlüssel. Nutzen Sie für die Automatisierung beide Umgebungsvariablen.
-
-Rotieren Sie bisher in `~/.kivri.json` gespeicherte Schlüssel. Ersetzen Sie die alte Datei durch erneutes `kivri login`. Stoppen Sie bei Updates von 0.1.0 zuerst den alten lokalen Dienst und wiederholen Sie `kivri link`. Behalten Sie Ihre Signaturschlüssel.
-
-Auf einem Rechner ohne Registry-Zugriff nutzen Sie die [Offline-Installation der CLI](/de/docs/production/#offline-operator) und überspringen die globale Installation unten.
+Installieren Sie [die CLI](https://www.npmjs.com/package/@kivri/cli) einmal mit **Node.js 24 und npm**. Das SDK gehört in die jeweilige App. Prüfen Sie für eine [Offline-Installation](/de/docs/production/#offline-operator) die Datei `artifacts/SHA256SUMS` im Paket und überspringen Sie die Installation aus der Registry.
 
 ```sh
 npm install -g --ignore-scripts @kivri/cli@1.0.0
-kivri --version --json
-kivri --help
-kivri push --help
-kivri help all
-kivri module --help
+kivri --version
 ```
 
+**Lokales Projekt** — [Staging ohne Anmeldung starten](#local-staging). **Teamserver** — [Console-Projekt verbinden](#connect-a-console-project). **App bereits verbunden** — [Update ausliefern](#deploy-from-the-app).
+
+Ist die CLI bereits als Entwicklungsabhängigkeit im Projekt installiert, verwenden Sie `npx --no-install kivri` statt `kivri`. Eine Installation reicht. Hilfe erhalten Sie mit `kivri --help`, `kivri push --help`, `kivri module --help` und `kivri help all`.
+
+### Am eigenen Server anmelden [#server-login]
+
+Verwenden Sie für Ihren persönlichen Schlüssel die interne Verwaltungsadresse. Das Terminal verbirgt die Eingabe. Mit `--key-stdin` können Sie den Schlüssel über die Standardeingabe aus einem Secrets-Manager übergeben.
+
+```sh
+kivri login --server https://admin.example.org/api
+```
+
+Prüfen Sie Serverversion und Berechtigungen mit `kivri whoami --json`. Die CLI prüft den Schlüssel und speichert nur die URL in `~/.kivri.json` (0600). Weitere Aufrufe fragen bei Bedarf nach dem Schlüssel.
+
 Setzen Sie in CI sowohl `CODEPUSH_SERVER_URL` (interne Verwaltungsadresse) als auch `CODEPUSH_ACCESS_KEY` ([eingeschränkter Schlüssel](/de/docs/access/)). Prüfen Sie die Identität mit `kivri whoami`. Protokollieren Sie keine Ausgaben bei der Schlüsselerstellung oder -rotation.
+
+Rotieren Sie bisher in `~/.kivri.json` gespeicherte Schlüssel. Ersetzen Sie die alte Datei durch erneutes `kivri login`. Stoppen Sie bei Updates von 0.1.0 zuerst den alten lokalen Dienst und wiederholen Sie `kivri link`. Behalten Sie Ihre Signaturschlüssel.
 
 ## Console-Projekt verbinden [#connect-a-console-project]
 
 Verwenden Sie für `connect` die CLI, die Console und den Server in Version 1.0.0. Setzen Sie auf dem [eigenen Server](/de/docs/server/) `PUBLIC_BASE_URL` auf die HTTPS-Geräteadresse und aktivieren Sie [signierte Einstellungen](/de/docs/access/#pin-configuration-responses). Erstellen Sie ein Console-Projekt. Verwenden Sie einen sauberen React-Native-Checkout mit npm, einer Registrierung in `index.js` und einem Standard-Host in Swift oder Kotlin.
 
-Kopieren Sie die Befehle aus der **Projektübersicht**. Das Terminal verbirgt die Schlüsseleingabe. Vergleichen Sie App-Namen, Binärversionen, Geräteadresse und Konfigurationsschlüssel-ID mit den vertrauenswürdigen Servereinstellungen. Das Beispiel zeigt ein neues Projekt mit Revision 1. Übernehmen Sie ID und Revision aus der Console. Prüfen Sie vor der Anwendung beide URLs, Schlüssel-ID und Revision unabhängig. Die CLI verlangt alle vier Werte vor Dateiänderungen oder Schlüsselregistrierung.
+Kopieren Sie die Befehle aus der **Projektübersicht**. Ersetzen Sie bei globaler Installation `npx --no-install kivri` durch `kivri`. Verwenden Sie Ihre Projekt-ID und Revision. Prüfen Sie beide URLs, die ID des Konfigurationsschlüssels und die Revision vor dem Anwenden unabhängig anhand der vertrauenswürdigen Serverdaten. Kontrollieren Sie App-Namen und Binärversionen im Plan.
+
+Setzen Sie dafür `MANAGEMENT_URL`, `DEVICE_URL`, `PROJECT_ID`, `REVISION` und `CONFIG_KEY_ID`. Verwenden Sie `--register` nur für die erste Registrierung der Signaturschlüssel.
 
 ```sh
-npx --no-install kivri login --server "$MANAGEMENT_URL"
-npx --no-install kivri connect "$PROJECT_ID" --register --revision 1 --server "$MANAGEMENT_URL" --device-server "$DEVICE_URL" --config-key-id "$CONFIG_KEY_ID" --delivery startup,foreground --dry-run
+kivri login --server "$MANAGEMENT_URL"
+```
+
+Prüfen Sie nach der Anmeldung die geplanten Änderungen.
+
+```sh
+kivri connect "$PROJECT_ID" --register --revision "$REVISION" \
+  --server "$MANAGEMENT_URL" --device-server "$DEVICE_URL" \
+  --config-key-id "$CONFIG_KEY_ID" --delivery startup,foreground --dry-run
 ```
 
 Wiederholen Sie `connect` ohne `--dry-run`. Der Plan liest die API, erzeugt keine Schlüssel und ändert keine Dateien. Ein Administrator kann mit `--register` die ersten öffentlichen Schlüssel für unsignierte Apps ohne Releases gemeinsam registrieren. Sichern Sie `~/.kivri/keys` vertraulich. Bei bestehender Signatur lassen Sie `--register` weg und geben beim Release bei Bedarf `-k` oder `--kms-key-id` an.
@@ -42,21 +59,19 @@ Die vollständige CLI kann das enthaltene SDK installieren. Sie verknüpft sicht
 Verwenden Sie Node 24 und eine Testkopie einer React-Native-App mit npm, einer Registrierung in `index.js`, einem Swift- oder Kotlin-Host und ohne OTA-Profil. Installieren Sie die vollständige CLI über [npm](#install-and-log-in). CLI und SDK stehen unter MIT. Für den enthaltenen Server und die Console gilt weiterhin FSL 1.1.
 
 ```sh
-npm install --save-dev --save-exact --ignore-scripts @kivri/cli@1.0.0
-npx --no-install kivri init --dry-run
-npx --no-install kivri init
-npx --no-install kivri init --check
+kivri init --dry-run
 ```
 
-Prüfen Sie zuerst die geplanten Änderungen. Das Installationsprogramm richtet SDK, nativen Lader und lokales Staging-Profil ein. Console und Geräte verwenden getrennte Ports auf 127.0.0.1. Lassen Sie Schlüssel und Datenbank unter `~/.kivri/local/`. Liefern Sie das Testprofil niemals an Nutzer aus. Für eigene Startlogik oder Bereitschaftsprüfungen richten Sie das SDK manuell ein.
+Prüfen Sie Dateien und Versionen und wenden Sie den Plan an.
 
-Beim Start der lokalen Console prüft die CLI `local.db` und die zugehörigen Dateien mit den Endungen `-wal`, `-shm` und `-journal`. Verwenden Sie reguläre Dateien ohne Verknüpfungen. Unter Unix darf nur der Eigentümer Zugriff haben (0600). Bei einem Fehler bewahren Sie alle Dateien zusammen auf und stellen eine vertrauenswürdige lokale Sicherung wieder her. Beim Löschen eines Journals können Daten verloren gehen.
+```sh
+kivri init
+kivri init --check
+```
 
-Jede Plattform hat zwei lokale Schlüssel für ihre App in Staging. Uploads verwenden `ios.ci` oder `android.ci`, Bundle-Änderungen `ios.operator` oder `android.operator`. Erstellen Sie vor Ablauf (standardmäßig 30 Tage) in der lokalen Console einen Ersatz mit gleicher Rolle und gleichem Bereich. Speichern Sie ihn in der passenden Datei neben der angezeigten `admin.key` (0600), prüfen Sie den Zugang und widerrufen Sie den alten Schlüssel. Für ältere Installationen legen Sie vor Änderungen den Operator-Schlüssel an. Kopieren Sie den Admin-Schlüssel niemals in diese Dateien.
+Das Installationsprogramm richtet SDK, nativen Lader und lokales Staging-Profil ein. Console und Geräte verwenden getrennte Ports auf 127.0.0.1. Lassen Sie Schlüssel und Datenbank unter `~/.kivri/local/`. Liefern Sie das Testprofil niemals an Nutzer aus. Für eigene Startlogik oder Bereitschaftsprüfungen richten Sie das SDK manuell ein.
 
-Ist ein lokaler CI-Schlüssel bereits abgelaufen oder widerrufen, öffnet `kivri console` die Console für den lokalen Administrator auf Loopback. Ersetzen Sie den Schlüssel der betroffenen Plattform und wiederholen Sie `kivri init --check`. Die Veröffentlichung bleibt bis zum Einsatz des richtigen Schlüssels gesperrt.
-
-Wird der gewählte Port während der Installation belegt, geben Sie ihn frei und führen Sie `init` erneut aus. Das Programm verwendet die vorbereiteten Dateien der Console und die Schlüssel weiter.
+### Build und Prüfung [#local-build]
 
 `init --dry-run` ermittelt Paketverwaltung, native Ziele und bekannte OTA-Abhängigkeiten, ohne Projektskripte auszuführen. Installieren Sie in einem Workspace oder bei pnpm, Yarn oder Bun zuerst das passende SDK in der App. Die automatische Installation ist für eigenständige npm-Apps vorgesehen. Lassen Sie vorhandene Builds beim alten OTA-Dienst. Entfernen Sie in einer sauberen Kopie die bisherige Abhängigkeit, den JS-Aufruf und den nativen Loader. Prüfen Sie eigene Loader manuell. Die eindeutige Version `1.0` der Standardvorlage wird im Profil als `1.0.0` gespeichert. Native Versionsdateien bleiben unverändert.
 
@@ -72,13 +87,30 @@ Verwenden Sie für den Android-Emulator den angezeigten Befehl `adb reverse`. Er
 
 Weicht der [HTTP-Date-Header](https://www.rfc-editor.org/rfc/rfc9110.html#section-6.6.1) des Verwaltungsendpunkts auch nach Abzug der gesamten Anfragedauer um mehr als 20 volle Sekunden von der lokalen Uhr ab, zeigt `clockWarning` die Richtung und eine Untergrenze an. Prüfen Sie UTC auf Server, Proxy und Gerät. Das Datum kann vom Proxy stammen. Freigaben und Gültigkeitsfristen bleiben unverändert.
 
+### Anhalten oder trennen [#disconnect-local]
+
 `--stop` hält den Dienst an. Wiederholen Sie `init` zum Neustart. `--undo` stellt unveränderte App-Dateien wieder her. In Xcode kann es den intakten Kivri-Hook entfernen und weitere Ressourcenänderungen erhalten. Sichern Sie eigene Änderungen vorher. Datenbank und Schlüssel bleiben erhalten. Aktualisieren Sie Abhängigkeiten mit derselben Paketverwaltung, wiederholen Sie die native Installation und erstellen Sie einen neuen Build.
 
 ```sh
-npx --no-install kivri init --stop
-npx --no-install kivri init --undo
+kivri init --stop
+```
+
+Nur zum **Trennen der App** sichern Sie Ihre Änderungen und führen diese Befehle separat aus.
+
+```sh
+kivri init --undo
 npm install --ignore-scripts
 ```
+
+### Lokale Dateien und Schlüssel [#local-keys]
+
+Beim Start der lokalen Console prüft die CLI `local.db` und die zugehörigen Dateien mit den Endungen `-wal`, `-shm` und `-journal`. Verwenden Sie reguläre Dateien ohne Verknüpfungen. Unter Unix darf nur der Eigentümer Zugriff haben (0600). Bei einem Fehler bewahren Sie alle Dateien zusammen auf und stellen eine vertrauenswürdige lokale Sicherung wieder her. Beim Löschen eines Journals können Daten verloren gehen.
+
+Jede Plattform hat zwei lokale Schlüssel für ihre App in Staging. Uploads verwenden `ios.ci` oder `android.ci`, Bundle-Änderungen `ios.operator` oder `android.operator`. Erstellen Sie vor Ablauf (standardmäßig 30 Tage) in der lokalen Console einen Ersatz mit gleicher Rolle und gleichem Bereich. Speichern Sie ihn in der passenden Datei neben der angezeigten `admin.key` (0600), prüfen Sie den Zugang und widerrufen Sie den alten Schlüssel. Für ältere Installationen legen Sie vor Änderungen den Operator-Schlüssel an. Kopieren Sie den Admin-Schlüssel niemals in diese Dateien.
+
+Ist ein lokaler CI-Schlüssel bereits abgelaufen oder widerrufen, öffnet `kivri console` die Console für den lokalen Administrator auf Loopback. Ersetzen Sie den Schlüssel der betroffenen Plattform und wiederholen Sie `kivri init --check`. Die Veröffentlichung bleibt bis zum Einsatz des richtigen Schlüssels gesperrt.
+
+Wird der gewählte Port während der Installation belegt, geben Sie ihn frei und führen Sie `init` erneut aus. Das Programm verwendet die vorbereiteten Dateien der Console und die Schlüssel weiter.
 
 ### Lokales Staging von 0.3.0 aktualisieren [#upgrade-local-staging]
 
@@ -191,7 +223,7 @@ Ohne passende Basis stehen [geprüfte Blöcke](/de/docs/sdk/#block-reuse) zur Ve
 
 ## Signaturschlüssel [#signing-keys]
 
-Für eine neue App erstellt `kivri keygen Wallet-iOS` ein Schlüsselpaar unter `~/.kivri/keys/Wallet-iOS/`. Registrieren Sie den öffentlichen Schlüssel [auf dem Server](/de/docs/signed-ota/#server-and-keys). Auf demselben Rechner kann ihn `init` automatisch lesen. Ohne App-Namen schreibt `keygen` nach `~/.kivri/keys/`. Wählen Sie mit `--out DIR` ein anderes Verzeichnis. Sichern Sie den privaten Schlüssel an einem geschützten Ort.
+Für eine neue App erstellt `kivri keygen Wallet-iOS` ein Schlüsselpaar unter `~/.kivri/keys/Wallet-iOS/`. Registrieren Sie den öffentlichen Schlüssel [auf dem Server](/de/docs/server/#server-and-keys). Auf demselben Rechner kann ihn `init` automatisch lesen. Ohne App-Namen schreibt `keygen` nach `~/.kivri/keys/`. Wählen Sie mit `--out DIR` ein anderes Verzeichnis. Sichern Sie den privaten Schlüssel an einem geschützten Ort.
 
 Die CLI wählt die erste konfigurierte Quelle in dieser Reihenfolge.
 
@@ -204,7 +236,7 @@ Fehlt die Datei oder passt der Schlüssel nicht, bricht die CLI ab. Wählen Sie 
 
 Metro führt Projektcode mit Ihren Rechten aus. Trennen Sie für kritische Builds den Signaturjob ab und übergeben Sie das geprüfte Bundle mit `--input`. Prüfen Sie in der CI den [nativen Fingerabdruck](/de/docs/fingerprint/) und den Paket-Hash.
 
-Um v2 durch den Code von v1 zu ersetzen, setzen Sie `SOURCE_HASH` auf den geprüften SHA-256-Hash von v1. Verwenden Sie den Befehl aus der Console mit der passenden CLI und bestätigen Sie das Ziel im Terminal. Ein geändertes aktuelles Label bricht den Vorgang ab. Verwenden Sie ein Betreiberkonto. Lassen Sie im automatisierten Betreiber-Job `--interactive` weg und behalten Sie beide Prüfungen. Bei fehlenden Angaben [prüfen Sie die Daten](/de/docs/signed-ota/#saved-data) vor `--data-compatible`. [Mit trace](/de/docs/signed-ota/#incident) bestimmen Sie zuvor die Quellzeile.
+Um v2 durch den Code von v1 zu ersetzen, setzen Sie `SOURCE_HASH` auf den geprüften SHA-256-Hash von v1. Verwenden Sie den Befehl aus der Console mit der passenden CLI und bestätigen Sie das Ziel im Terminal. Ein geändertes aktuelles Label bricht den Vorgang ab. Verwenden Sie ein Betreiberkonto. Lassen Sie im automatisierten Betreiber-Job `--interactive` weg und behalten Sie beide Prüfungen. Bei fehlenden Angaben [prüfen Sie die Daten](/de/docs/rollout/#saved-data) vor `--data-compatible`. [Mit trace](/de/docs/doctor/#incident) bestimmen Sie zuvor die Quellzeile.
 
 ```sh
 kivri rollback Wallet-iOS Staging --target v1 -p ios --expected-label v2 --expected-hash "$SOURCE_HASH" --interactive

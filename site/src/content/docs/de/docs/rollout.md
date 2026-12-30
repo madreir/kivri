@@ -10,7 +10,7 @@ Neue Deployments außer `Stage` und `Staging` benötigen eine unabhängige Freig
 Wählen Sie unter **Neues Bundle** die App, die Umgebung und den **Anfangsanteil**. Stellen Sie 5 % ein, prüfen Sie den **Plan** und führen Sie den Befehl unter **Senden** in der verbundenen App aus. Ohne explizite Angabe verwendet die CLI den gespeicherten Wert oder 100 %. Prüfen Sie bei einem ZIP die Metadaten in der Vorschau. Wählen Sie bei einer Abweichung die passende Datei.
 
 ```sh
-npx --no-install kivri deploy -i -p ios --app Wallet-iOS -c Staging --rollout 5
+kivri deploy -i -p ios --app Wallet-iOS -c Staging --rollout 5
 ```
 
 Öffnen Sie **Rollout erweitern** in der Projektübersicht oder im letzten Release. Prüfen Sie Downloads, Installationen und Fehler dieses Labels in den letzten 24 Stunden. Bei einem kleinen Anteil kann es sein, dass keines der Testgeräte das Update erhält. Klären Sie Fehler vor einer Erhöhung. Wählen und bestätigen Sie den nächsten Anteil für iOS und Android getrennt. Geschützte Umgebungen können eine zweite Freigabe erfordern. Automatische Pläne haben eigene Einstellungen.
@@ -24,7 +24,7 @@ Wählen Sie unter **Neues Bundle** die Option **Automatischen Rollout vorbereite
 Für den zweiten CLI-Befehl brauchen Sie die Operatorrolle. Ersetzen Sie v2 und 1 durch das Label des letzten pausierten Uploads und dessen aktuelle Revision. Aktualisieren Sie bei einem Konflikt zuerst den Verlauf.
 
 ```sh
-npx --no-install kivri deploy -i -p ios --app Wallet-iOS -c Staging --rollout 5 --disabled
+kivri deploy -i -p ios --app Wallet-iOS -c Staging --rollout 5 --disabled
 kivri rollout Wallet-iOS Staging v2 start --revision 1 --set \
   '{"enabled":true,"steps":[5,25,100],"autoLimit":25,"minDevices":50,"intervalMinutes":30,"failurePercent":2}'
 ```
@@ -35,9 +35,21 @@ Ein Stopp verhindert neue Angebote. Erreicht der Teststart `ready()` nicht, läd
 
 Wenn die App [einen kritischen Fehler nach ready() meldet](/de/docs/sdk/#after-ready), hat der Fehler in derselben Stichprobe Vorrang vor einem Erfolg. Jede Installation zählt einmal. Der aktive Plan überwacht die aktuelle Stufe auch bei 100 %. Eine zusätzlich aktivierte Umgebungsrichtlinie prüft bei Eingang der Meldung ihr gleitendes Zeitfenster. Jede Regel wartet auf ihre Mindestzahl. Verspätete Meldungen zählen bei Eingang. Ein Stopp signiert kein Update.
 
+## Zielgruppen und Flags [#targeting-and-flags]
+
+Begrenzen Sie Angebote nach Installationsmerkmalen oder ändern Sie ein [Flag](/de/docs/flags/) unabhängig vom Release. Alle Merkmale müssen passen, je Merkmal reicht ein Wert. Verwenden Sie diese Angaben nie zur Autorisierung.
+
+Setzen Sie `LABEL` auf das Label eines aktiven Releases.
+
+```sh
+kivri patch Wallet-iOS Staging "$LABEL" --audience '{"country":["FR","IT"]}'
+```
+
 ## Kleine Testgruppe [#ship-a-canary]
 
-[Signieren Sie für beide Umgebungen](/de/docs/signed-ota/#release-and-rollback). Setzen Sie `STAGED_HASH` auf den geprüften `packageHash`. Ersetzen Sie `v1` durch das neue Production-Label.
+Erstellen Sie vor der Übernahme ein eigenes Deployment für `Production`. Für den [Produktivbetrieb](#read-the-stages) geben Sie beim Signieren `--allow-deployments Production` nur bei gemeinsamer Laufzeit, gleicher Vertrauensdomäne und kompatibler App-Konfiguration an. Signieren Sie sonst einen eigenen Build.
+
+Setzen Sie `STAGED_HASH` auf den geprüften `packageHash`. Ersetzen Sie `v1` durch das neue Production-Label.
 
 ```sh
 kivri promote Wallet-iOS Staging Production --expected-hash "$STAGED_HASH" --rollout 1
@@ -68,4 +80,29 @@ kivri rollout Wallet-iOS Production v1 confirm --revision 4
 
 ## Stoppen und wiederherstellen [#stop-or-recover]
 
-`kivri patch Wallet-iOS Production v1 --disabled` stoppt neue Angebote sofort. Bereits geladener Code kann noch starten. Ein [signiertes Rollback](/de/docs/signed-ota/#release-and-rollback) in Production erfordert eine neue Freigabe. Prüfen Sie Gerätemeldungen anhand unabhängiger Messungen.
+`kivri patch Wallet-iOS Production v1 --disabled` stoppt neue Angebote sofort. Bereits geladener Code kann noch starten. Ein [signiertes Rollback](#signed-rollback) in Production erfordert eine neue Freigabe. Prüfen Sie Gerätemeldungen anhand unabhängiger Messungen.
+
+### Rollback in Staging signieren [#signed-rollback]
+
+Stoppen Sie neue Angebote mit einem Operator-Schlüssel. Setzen Sie `LABEL` auf das fehlerhafte Release. Ein signiertes Rollback erzeugt ein neues Release mit höherer Sequenznummer. Bei gleichem Schlüssel übernimmt die CLI die geprüften Patch-Beschreibungen des Ziel-Releases. Bei einem Schlüsselwechsel mit `--source-public-key` nutzt das SDK Blöcke.
+
+```sh
+kivri patch Wallet-iOS Staging "$LABEL" --disabled
+```
+
+Setzen Sie nach einer fehlerhaften v2 etwa `TRUSTED_HASH` auf den gespeicherten Hash von v1.
+
+Prüfen Sie vor dem Rollback die [gespeicherten Daten](#saved-data).
+
+```sh
+kivri rollback Wallet-iOS Staging --target v1 \
+  --expected-label v2 --expected-hash "$TRUSTED_HASH" --interactive
+```
+
+## Gespeicherte Daten vor dem Rollback prüfen [#saved-data]
+
+Pausieren Sie zuerst die Verteilung. Ein fehlgeschlagener Teststart kann beim erneuten Öffnen zurückgesetzt werden. Nach einem bestätigten Start benötigt das Gerät ein neueres signiertes Release. Erst die Bestätigung der Korrektur durch dieselbe Installation zählt. Fehlt die Meldung, bleibt das Ergebnis offen.
+
+CLI und Server vergleichen den signierten Lesebereich des Zielstands mit allen späteren Schreibformaten derselben Runtime in der Umgebung. Pausierte Releases und Zwischenstände zählen mit. `--data-version N` allein bedeutet, dass nur N lesbar ist. Bei Inkompatibilität bleibt das Rollback gesperrt. Veröffentlichen Sie eine kompatible Korrektur. Bei fehlenden Angaben testen Sie den älteren Code mit Kopien aktueller Daten. Bestätigen Sie dies im Terminal oder mit `--data-compatible` in einem separaten, autorisierten Betreiber-Job. Signieren Sie nach Revisionsänderungen erneut.
+
+Die Prüfung setzt korrekte Angaben und einen vollständigen Verlauf voraus. Testen Sie auch den eingebetteten Code, ältere Binärversionen, andere Runtimes und gemeinsam genutzte Speicher. Halten Sie Schreibvorgänge bis `ready()` umkehrbar. Die native Wiederherstellung kann den Server offline nicht abfragen.

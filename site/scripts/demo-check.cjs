@@ -59,7 +59,7 @@ async function checkDemo(browser, origin, prefix = '') {
         sessionStorage.setItem('kivri.session', 'demo-sentinel');
         localStorage.setItem('kivri.locale', 'de');
       });
-      await page.locator('.hero .primary').press('Enter');
+      await page.locator('.hero .console-demo').press('Enter');
       await page.locator('.project-chart').waitFor();
       assert.equal(await page.locator('.deployment-line').count(), 4);
       // E2E PROJECT-09 PROJECT-17

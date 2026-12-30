@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { landingOrigin } from '../src/origins.mjs';
 
 const root = mkdtempSync(join(process.cwd(), '.docs-'));
 try {
@@ -30,6 +31,7 @@ try {
     for (const name of readdirSync(nested, { recursive: true })) {
       if (!/\.mdx?$/.test(name)) continue;
       const source = readFileSync(join(nested, name), 'utf8')
+        .replaceAll('](/demo/', '](' + landingOrigin + '/demo/')
         .replaceAll('](' + prefix + 'docs/', '](' + prefix)
         .replaceAll('href="' + prefix + 'docs/', 'href="' + prefix)
         .replaceAll("from '../../../", "from '../../");

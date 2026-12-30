@@ -1,27 +1,43 @@
 ---
-title: Kivri Dokumentation
-description: Signieren Sie React-Native-Updates, steuern Sie Rollouts und überwachen Sie Feature-Flags.
+title: Einstieg
+description: Verbinden Sie eine React-Native-App, liefern Sie ein signiertes Update an Staging aus und prüfen Sie den ersten Start.
 ---
 import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-React-Native-Updates und Feature-Flags sind [auf Ihrem Server kostenlos](/de/docs/licensing/). Für die [lokale Demo](/de/docs/signed-ota/#run-the-local-demo) brauchen Sie Node 24. Sie verwendet temporäre Schlüssel und simuliert ein Gerät.
+Kivri liefert signierte Updates für JavaScript und Assets an React-Native-Apps auf iOS und Android aus. Auf Ihrem Server sind [alle Funktionen kostenlos](/de/docs/licensing/).
 
-## Einstieg [#start-here]
+## App verbinden [#start-here]
+
+Sie brauchen **Node.js 24 und npm**. Führen Sie beide Befehle im Stammverzeichnis einer Testkopie Ihrer App aus.
+
+```sh
+npm install -g --ignore-scripts @kivri/cli@1.0.0
+kivri init --dry-run
+```
+
+Der erste Befehl installiert die CLI global. Der zweite zeigt die geplanten Änderungen an, ohne Dateien zu ändern. In einer eigenständigen npm-App installiert die CLI das SDK beim Anwenden des Plans lokal.
+
+**[Weiter zum ersten signierten Update →](/de/docs/signed-ota/#connect-app)**
+
+## Weitere Möglichkeiten [#choose-an-integration]
 
 <CardGrid>
-  <LinkCard title="Signiertes Update veröffentlichen" description="Erstellen Sie eine App, testen Sie ein Release in Staging und setzen Sie es zurück." href="/de/docs/signed-ota/" />
-  <LinkCard title="React Native verbinden" description="Richten Sie iOS und Android ein und bestätigen Sie den erfolgreichen Start." href="/de/docs/sdk/" />
-  <LinkCard title="Server starten" description="Planen Sie die Kapazität und starten Sie API und Console." href="/de/docs/server/" />
-  <LinkCard title="API-Explorer" description="Passen Sie eine Anfrage an und kopieren Sie sie für Ihre Pipeline." href="/de/docs/explorer/" />
+  <LinkCard title="Bestehende Console" description="Verbinden Sie die App über die Projektübersicht mit der Staging-Umgebung Ihres Teams." href="/de/docs/cli/#connect-a-console-project" />
+  <LinkCard title="Weiteres Update ausliefern" description="Prüfen Sie Ziel und Paket und senden Sie das Release zur Freigabe." href="/de/docs/cli/#deploy-from-the-app" />
+  <LinkCard title="SDK manuell einrichten" description="Behalten Sie Ihren nativen Loader oder legen Sie fest, wann der erste Bildschirm bereit ist." href="/de/docs/sdk/" />
+  <LinkCard title="Server einrichten" description="Planen Sie die Kapazität und starten Sie API und Console mit Docker Compose." href="/de/docs/server/" />
 </CardGrid>
 
-## Integration auswählen [#choose-an-integration]
+Sie nutzen schon CodePush? [Planen Sie den Umstieg](/de/docs/quick-start/#move-to-signed-ota), bevor Sie den Loader ersetzen.
 
-- **Ein Bundle** – [Prüfen Sie das Release](/de/docs/preview/) und [rollen Sie es schrittweise aus](/de/docs/rollout/). Nativer Code erfordert einen neuen Build.
-- **Mehrere Teams** – [Setzen Sie ein einzelnes Modul zurück](/de/docs/modules/#try-a-selective-rollback) mit `npm run demo:console`.
-- **Nur Flags** – [Rufen Sie Einstellungen ab](/de/docs/sdk/#signed-settings-without-react) und [prüfen Sie Änderungen](/de/docs/settings-review/).
-- **Bestehender CodePush-Client** – Nutzen Sie einen [separaten ZIP-Server](/de/docs/quick-start/). Im strikten Modus ist dieses Protokoll deaktiviert.
+## Nach der Einrichtung [#develop-and-verify]
 
-## Entwickeln und prüfen [#develop-and-verify]
+- **Korrektur ausliefern** — [Zielgruppe prüfen](/de/docs/preview/), [stufenweise ausrollen](/de/docs/rollout/) und [Wiederherstellung verfolgen](/de/docs/admin/#recovery-after-a-failure).
+- **Funktion ändern** — [Flags auslesen](/de/docs/sdk/#signed-settings-without-react) und [Änderungen prüfen](/de/docs/settings-review/).
+- **Mit mehreren Teams arbeiten** — [Modulstrategie wählen](/de/docs/modules/) und [Modulsatz signieren](/de/docs/module-release/).
 
-[Produktionscheckliste](/de/docs/production/) · [Docs MCP](/de/docs/ai/) · [Anleitungen in Markdown](/llms.txt)
+[CLI-Referenz](/de/docs/cli/) · [API-Explorer](/de/docs/explorer/) · [Produktionscheckliste](/de/docs/production/) · [Docs MCP](/de/docs/ai/) · [Markdown-Index](/llms.txt)
+
+## Demo ansehen [#demo]
+
+[Öffnen Sie die Console mit Testdaten](/demo/?lang=de) oder [testen Sie ein Update mit dem Timer](/de/docs/sdk/#first-bundle-from-console).

@@ -10,7 +10,10 @@ const aliases = new Map([
   ['sign', /^(подпис\p{L}*|подпись|signatur\p{L}*|signieren|signed|signing)$/u],
   ['key', /^(ключ\p{L}*|schlüssel|keys)$/u],
   ['rollout', /^(раскат\p{L}*|ausrollen)$/u],
-  ['install', /^(установ\p{L}*|подключ\p{L}*|installieren|installation|setup)$/u],
+  ['install', /^(установ\p{L}*|installieren|installation|setup)$/u],
+  ['connect', /^(подключ\p{L}*|verbinden|einrichten)$/u],
+  ['app', /^(приложени\p{L}*|application|anwendung)$/u],
+  ['project', /^(проект\p{L}*|projekt)$/u],
   ['migration', /^(перейти|переход|миграци\p{L}*|migrate|adopt|umstieg|wechseln)$/u],
   ['config', /^(configuration|configure|настройк\p{L}*|конфиг\p{L}*|konfiguration)$/u],
   ['approval', /^(согласован\p{L}*|одобрен\p{L}*|freigabe|approve|approvals)$/u],
@@ -28,6 +31,8 @@ function terms(text) {
       .replace(/\bnow[- ]codepush\b/g, ' ')
       .replace(/feature[ -]flags?/g, 'flag')
       .replace(/roll[ -]back/g, 'rollback')
+      .replace(/quick[ -]?start|быстрый старт|schnellstart/g, 'quickstart')
+      .replace(/getting started|начало работы|einstieg|erste schritte/g, 'gettingstarted')
       .match(/[\p{L}\p{N}]+/gu) ?? [];
   const unique = new Set(tokens.filter((token) => !ignored.has(token)));
   return [...unique].map((token) => {
@@ -53,6 +58,8 @@ function snippet(lines, query) {
 // Common entry points that teams describe differently from the page title.
 const topics = new Map([
   ['ai', 'docs mcp'],
+  ['index', 'connect app'],
+  ['cli', 'connect project'],
   ['modules', 'migration microfrontends'],
   ['signed-ota', 'install ota'],
   ['quick-start', 'legacy codepush'],
@@ -61,7 +68,9 @@ const topics = new Map([
 
 function indexedSection(guide, section) {
   const name = guide.slug.split('/').at(-1);
-  const title = new Set(terms(guide.title + ' ' + name));
+  // Keep the original ZIP guide URL without ranking it ahead of the current quick start.
+  const slug = name === 'quick-start' ? 'codepush' : terms(name).join(' ');
+  const title = new Set(terms(guide.title + ' ' + slug));
   const heading = new Set(terms(section.title));
   const topic = !section.id && topics.get(name);
   if (topic) {
@@ -80,7 +89,6 @@ function indexedSection(guide, section) {
     for (const word of words) body.add(word);
   }
 
-  const slug = terms(name).join(' ');
   return { guide, section, title, heading, body, lines, slug };
 }
 

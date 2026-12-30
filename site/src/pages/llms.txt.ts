@@ -6,7 +6,7 @@ import { landing } from '../i18n/landing';
 import { publishedGuides } from '../public-docs';
 
 const topics = [
-  ['Get started', 'index', 'signed-ota', 'sdk', 'server', 'production', 'licensing'],
+  ['Get started', 'index', 'signed-ota', 'sdk', 'cli', 'server', 'production', 'licensing'],
   [
     'Ship and recover',
     'doctor',
@@ -30,7 +30,7 @@ const topics = [
     'operations',
     'notifications',
   ],
-  ['Reference', 'cli', 'api', 'explorer', 'ai'],
+  ['Reference', 'api', 'explorer', 'ai'],
   ['Existing CodePush clients', 'quick-start', 'client', 'code-signing', 'releasing'],
 ];
 

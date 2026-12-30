@@ -110,6 +110,15 @@ async function checkPages(browser, origin) {
     const home = start + (lang === 'en' ? '' : lang + '/');
     await page.locator('select[data-language]').first().selectOption(lang);
     await page.waitForURL(home);
+    const first = home + 'docs/signed-ota/';
+    await page.locator('.hero .primary').click();
+    await page.waitForURL(first);
+    await page.locator('#install-cli').waitFor();
+    assert.equal(
+      await page.locator('main a[href*="/demo/?lang="]').getAttribute('href'),
+      base.pathname + 'demo/?lang=' + lang,
+    );
+    await page.goto(home);
     await page.locator('.doc-link').click();
     await page.waitForURL(home + 'docs/');
     await page.locator('site-search button').first().click();

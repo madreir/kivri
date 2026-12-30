@@ -5,9 +5,11 @@ description: Start the API and console with Docker Compose and estimate resource
 
 import Estimate from '../../../components/Estimate.astro';
 
+To test your app locally, [start Staging with the CLI](/docs/signed-ota/). Use this guide for a separate server.
+
 ## Minimal local setup
 
-For a quick, disposable preview use `npm run demo:console`. For a new local server, use the commands below from a verified kit on Unix with Node 24, Docker Compose v2 and a non-root account. Replace the device origin with your final HTTPS address. Keep the new directory outside the repository. For PostgreSQL or an existing installation, see the [host and upgrade guide](/docs/production/#new-host).
+For a new local server, use the commands below from a verified kit on Unix with Node 24, Docker Compose v2 and a non-root account. Replace the device origin with your final HTTPS address. Keep the new directory outside the repository. For PostgreSQL or an existing installation, see the [host and upgrade guide](/docs/production/#new-host).
 
 ```sh
 KIVRI_HOST="$HOME/.kivri-local-host"
@@ -24,7 +26,43 @@ curl -fsS http://127.0.0.1:3000/health
 
 Check for `db: ok`. Open the [Console](/docs/admin/) at `http://127.0.0.1:8080` with `ADMIN_ACCESS_KEY` from the protected file. Verify another administrator before retiring this key. Configure a [device-only proxy](/docs/production/#separate-public-and-private-routes) before connecting phones. Keep [legacy ZIP clients](/docs/quick-start/) on a separate server.
 
-The API listens privately on port 3000. Compose synchronizes the schema at startup. [Back up](/docs/operations/#back-up-and-restore) SQLite and packages together before upgrades. Keep using the same profile when stopping the local server.
+The API listens privately on port 3000. Compose synchronizes the schema at startup. [Back up](/docs/operations/#back-up-and-restore) SQLite and packages together before upgrades.
+
+## Register an app and its keys [#server-and-keys]
+
+For a team project, [connect from Console](/docs/cli/#connect-a-console-project). To register a standalone app manually, check `STRICT_DELIVERY=true` and [sign in as an administrator](/docs/cli/#server-login). Create one app per platform and one deployment per environment.
+
+```sh
+kivri keygen Wallet-iOS
+kivri app add Wallet-iOS
+kivri app signing Wallet-iOS --public-key ~/.kivri/keys/Wallet-iOS/codepush-public.pem
+kivri deployment add Wallet-iOS Staging
+```
+
+[Connect the SDK](/docs/sdk/#connect-a-native-project) with the Staging deployment key, the public PEM and runtime `ios-42`. Use a [separate key for configuration](/docs/access/#pin-configuration-responses). Ship a native Release build before sending updates.
+
+The standard native build also saves the [local Hermes base](/docs/cli/#hermes-patches) for the first update.
+
+### Test a signed release in Staging [#test-in-staging]
+
+From the app root, link the project once. The CLI uses the key created for `Wallet-iOS`. For an existing PEM, [include its path when linking](/docs/cli/#push-a-signed-update).
+
+```sh
+kivri link Wallet -p ios
+```
+
+After changing JavaScript, submit the update with a [scoped CI key](/docs/access/). Specify the installed binary version or omit it to use the profile. For a check without uploading the ZIP, add `--preview`.
+
+```sh
+kivri push Wallet 1.0.0
+kivri ls Wallet-iOS Staging --json
+```
+
+With the default SDK, open the healthy app to download the update, then restart it. Check the label in [analytics](/docs/admin/). If the trial never confirms, the next start restores the previous working build.
+
+## Stop the local server [#stop-server]
+
+After testing, stop the API and Console using the same environment file you used to start them.
 
 ```sh
 env -i HOME="$HOME" PATH="$PATH" docker compose --env-file "$KIVRI_HOST/kivri.env" stop admin codepush

@@ -90,6 +90,8 @@ test('queries rank relevant guides and support common Russian and German terms',
     ['feature flags', 'flags'],
     ['перейти на модули', 'modules'],
     ['install OTA', 'signed-ota'],
+    ['подключить проект', 'cli'],
+    ['подключить приложение', 'index'],
     ['CodePush', 'quick-start'],
     ['как подписать релиз', 'code-signing'],
   ]) {
@@ -100,6 +102,16 @@ test('queries rank relevant guides and support common Russian and German terms',
       assert(hit.excerpt.length <= 280);
       assert.equal(catalog.read(hit.slug, hit.section, 0).url, hit.url);
     }
+  }
+  for (const lang of ['en', 'ru', 'de']) {
+    const prefix = lang === 'en' ? '' : lang + '/';
+    for (const query of ['Quick start', 'Quickstart', 'Быстрый старт', 'Schnellstart']) {
+      assert.equal(catalog.search(query, 1, lang)[0]?.slug, prefix + 'signed-ota', query);
+    }
+    for (const query of ['Getting started', 'Начало работы', 'Einstieg', 'Erste Schritte']) {
+      assert.equal(catalog.search(query, 1, lang)[0]?.slug, prefix + 'index', query);
+    }
+    assert.equal(catalog.search('CodePush', 1, lang)[0]?.slug, prefix + 'quick-start');
   }
   assert.deepEqual(catalog.search('nonexistenttopic', 8), []);
 });

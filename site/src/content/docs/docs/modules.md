@@ -5,10 +5,6 @@ description: Choose when to give teams separate versions and review rights.
 
 Stay with [signed OTA](/docs/signed-ota/) while one team owns the app. With modules, teams sign their own inputs and the app signer signs one tested set. Rollout, activation and recovery always apply to the whole set. All modules share the app’s privileges.
 
-## Try a selective rollback
-
-After the [local setup](/docs/signed-ota/#run-the-local-demo), run `npm run demo:console`. Open the printed address and use `operator` from the temporary file. Compare v3 and v4 in **Analytics → Modules**. Training returns to 1.0.0 while Progress stays at 1.1.0. Press Ctrl+C to clean up. For a terminal-only run use `npm run demo:modules`.
-
 ## Adopt an existing runtime
 
 Choose `bundle` to keep a compatible signed binary. Finish or pause the rollout, resolve pending reviews and register the runtime with its team keys in Staging. CI rebuilds one bundle from the exact signed sources. Keep reproducible build records. **Registration makes module review mandatory** for future releases on that runtime.
@@ -42,3 +38,7 @@ const Training = host ? moduleScreen(host, 'training', LocalTraining) : LocalTra
 ## Operating limits
 
 Up to 32 modules at 8 MiB each, 32 MiB for the host entry, 48 MiB assembled and 512 KiB for the signed graph. [Release or roll back one module](/docs/module-release/).
+
+## Try a selective rollback
+
+In a clean Kivri checkout with Node.js 24, install the [repository dependencies](/docs/sdk/#terminal-demo) and run `npm run demo:console` instead of `npm run demo`. Open the printed address and use `operator` from the temporary file. Compare v3 and v4 in **Analytics → Modules**. Training returns to 1.0.0 while Progress stays at 1.1.0. Press Ctrl+C to clean up. For a terminal-only run use `npm run demo:modules`.

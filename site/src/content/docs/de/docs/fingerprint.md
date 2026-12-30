@@ -56,7 +56,7 @@ kivri check -p ios --project-dir ./mobile --baseline "$KIVRI_BASELINE" --change 
 
 Prüfen Sie Herkunft, Commit, `packageHash`, Ziel, Zielgruppe und Rollout. Eine zweite Person hinterlegt `review` als geschütztes `KIVRI_REVIEW`. Ein Wert aus dem Kandidaten selbst würde den Schutz aufheben. Der Signaturjob wiederholt die Berechnung. Nutzen Sie vertrauenswürdige Werkzeuge außerhalb des Checkouts. Führen Sie keine Projektskripte mit Zugangsdaten aus. Setzen Sie `KIVRI_BASELINE` auf den geschützten Referenzpfad, `KIVRI_CHANGE=fix` und `KIVRI_COMMIT` auf den geprüften SHA. Der letzte Wert stammt standardmäßig aus `GITHUB_SHA` oder `CI_COMMIT_SHA`. Der Signaturjob erhält nur den PEM-Pfad oder die KMS-ARN.
 
-Für [private Source Maps und Datenformate](/de/docs/signed-ota/#incident) verwenden Sie die gleichen Optionen `--source-map`, `--data-version` und `--reads-data` nach Bedarf in `check` und `scripts/publish.sh`. Die Prüfung bindet Map-Hash und Formatangaben.
+Für [private Source Maps und Datenformate](/de/docs/doctor/#incident) verwenden Sie die gleichen Optionen `--source-map`, `--data-version` und `--reads-data` nach Bedarf in `check` und `scripts/publish.sh`. Die Prüfung bindet Map-Hash und Formatangaben.
 
 ```sh
 PROJECT=Wallet-iOS PROJECT_DIR=./mobile ALLOW_DEPLOYMENTS=Production ROLLOUT=10 \

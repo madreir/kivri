@@ -56,7 +56,7 @@ kivri check -p ios --project-dir ./mobile --baseline "$KIVRI_BASELINE" --change 
 
 Проверьте происхождение сборки, коммит, `packageHash`, цель, аудиторию и процент раскатки. Другой ревьюер передаёт полученный `review` через защищённую переменную `KIVRI_REVIEW`. Если читать её из самого кандидата, защита теряет смысл. Задача подписи повторяет расчёт. Используйте доверенные инструменты вне каталога приложения. Не запускайте скрипты приложения с доступом к ключам. Задайте `KIVRI_BASELINE` с путём к защищённому эталону, `KIVRI_CHANGE=fix` и `KIVRI_COMMIT` с проверенным SHA. По умолчанию последнее значение берётся из `GITHUB_SHA` или `CI_COMMIT_SHA`. Для подписи передайте только путь к PEM релиза или ARN ключа KMS.
 
-Для [карты исходников и форматов данных](/ru/docs/signed-ota/#incident) добавьте одинаковые параметры `--source-map`, `--data-version` и `--reads-data` по необходимости в `check` и `scripts/publish.sh`. Ревью включает хеш карты и декларацию форматов.
+Для [карты исходников и форматов данных](/ru/docs/doctor/#incident) добавьте одинаковые параметры `--source-map`, `--data-version` и `--reads-data` по необходимости в `check` и `scripts/publish.sh`. Ревью включает хеш карты и декларацию форматов.
 
 ```sh
 PROJECT=Wallet-iOS PROJECT_DIR=./mobile ALLOW_DEPLOYMENTS=Production ROLLOUT=10 \

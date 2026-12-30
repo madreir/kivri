@@ -34,21 +34,40 @@ function loadDemo() {
   if (
     !process.argv.includes('--fresh') &&
     existsSync(join(dist, 'mcp-docs.json')) &&
+    existsSync(join(dist, 'demo/index.html')) &&
     readFileSync(join(dist, 'index.html'), 'utf8').includes('href="/docs/ai/"')
   )
     return previewAssets(dist, origin);
 
   const output = mkdtempSync(join(site, '.docs-demo-'));
+  const env = {
+    ...process.env,
+    SITE_URL: origin,
+    DOCS_URL: '',
+    DOCS_ONLY: 'false',
+    KIVRI_PAGES: 'false',
+  };
   try {
     execFileSync(
       process.execPath,
-      [join(site, 'node_modules/astro/bin/astro.mjs'), 'build', '--outDir', output, '--silent'],
-      {
-        cwd: site,
-        env: { ...process.env, SITE_URL: origin, DOCS_URL: '', DOCS_ONLY: 'false' },
-        stdio: 'inherit',
-      },
+      [
+        join(site, 'node_modules/astro/bin/astro.mjs'),
+        'build',
+        '--force',
+        '--outDir',
+        output,
+        '--silent',
+      ],
+      { cwd: site, env, stdio: 'inherit' },
     );
+    // A clean checkout has no public/demo. Build into this preview only.
+    const args = ['run', 'build:demo', '--', '--outDir', join(output, 'demo')];
+    const npm = process.env.npm_execpath;
+    execFileSync(npm ? process.execPath : 'npm', npm ? [npm, ...args] : args, {
+      cwd: join(site, '../admin'),
+      env,
+      stdio: 'inherit',
+    });
     buildMcp(output);
     return previewAssets(output, origin);
   } finally {

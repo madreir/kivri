@@ -5,9 +5,11 @@ description: Starten Sie API und Console mit Docker Compose und schätzen Sie de
 
 import Estimate from '../../../../components/Estimate.astro';
 
+Zum lokalen Test Ihrer App [starten Sie Staging mit der CLI](/de/docs/signed-ota/). Diese Anleitung beschreibt einen separaten Server.
+
 ## Lokale Einrichtung [#minimal-local-setup]
 
-Für eine kurze Vorschau reicht `npm run demo:console`. Richten Sie einen neuen lokalen Server im geprüften Paket unter Unix mit Node 24, Docker Compose v2 und einem Konto ohne root-Rechte ein. Ersetzen Sie die Geräteadresse durch Ihre endgültige HTTPS-Adresse. Wählen Sie ein neues Verzeichnis außerhalb des Repositorys. Für PostgreSQL oder bestehende Installationen siehe [Host und Upgrade](/de/docs/production/#new-host).
+Richten Sie einen neuen lokalen Server im geprüften Paket unter Unix mit Node 24, Docker Compose v2 und einem Konto ohne root-Rechte ein. Ersetzen Sie die Geräteadresse durch Ihre endgültige HTTPS-Adresse. Wählen Sie ein neues Verzeichnis außerhalb des Repositorys. Für PostgreSQL oder bestehende Installationen siehe [Host und Upgrade](/de/docs/production/#new-host).
 
 ```sh
 KIVRI_HOST="$HOME/.kivri-local-host"
@@ -24,7 +26,43 @@ curl -fsS http://127.0.0.1:3000/health
 
 Prüfen Sie den Wert `ok` im Feld `db`. Öffnen Sie die [Console](/de/docs/admin/) unter `http://127.0.0.1:8080` mit dem `ADMIN_ACCESS_KEY` aus der geschützten Datei. Prüfen Sie vor der Abschaltung einen zweiten Administrationszugang. Richten Sie vor dem Anschluss von Geräten einen [Geräteproxy](/de/docs/production/#separate-public-and-private-routes) ein. Für [ältere ZIP-Clients](/de/docs/quick-start/) verwenden Sie einen eigenen Server.
 
-Die interne API läuft auf Port 3000. Compose synchronisiert beim Start das Schema. [Sichern](/de/docs/operations/#back-up-and-restore) Sie SQLite und die Pakete vor dem Upgrade gemeinsam. Verwenden Sie beim Stoppen des lokalen Servers dasselbe Profil.
+Die interne API läuft auf Port 3000. Compose synchronisiert beim Start das Schema. [Sichern](/de/docs/operations/#back-up-and-restore) Sie SQLite und die Pakete vor dem Upgrade gemeinsam.
+
+## App und Schlüssel registrieren [#server-and-keys]
+
+Für ein Teamprojekt [stellen Sie die Verbindung über die Console her](/de/docs/cli/#connect-a-console-project). Für eine einzelne App prüfen Sie `STRICT_DELIVERY=true` und [melden sich als Administrator an](/de/docs/cli/#server-login). Erstellen Sie je Plattform eine App und je Umgebung ein Deployment.
+
+```sh
+kivri keygen Wallet-iOS
+kivri app add Wallet-iOS
+kivri app signing Wallet-iOS --public-key ~/.kivri/keys/Wallet-iOS/codepush-public.pem
+kivri deployment add Wallet-iOS Staging
+```
+
+[Konfigurieren Sie das SDK](/de/docs/sdk/#connect-a-native-project) mit dem Staging-Deployment-Schlüssel, der öffentlichen PEM-Datei und der Laufzeit `ios-42`. Verwenden Sie einen [separaten Konfigurationsschlüssel](/de/docs/access/#pin-configuration-responses). Installieren Sie zuerst einen nativen Release-Build.
+
+Der reguläre native Build speichert auch die [lokale Hermes-Basis](/de/docs/cli/#hermes-patches) für das erste Update.
+
+### Signiertes Release in Staging prüfen [#test-in-staging]
+
+Verknüpfen Sie das Projekt einmal im App-Verzeichnis. Die CLI verwendet den Schlüssel für `Wallet-iOS`. Für eine vorhandene PEM-Datei [geben Sie den Pfad beim Verknüpfen an](/de/docs/cli/#push-a-signed-update).
+
+```sh
+kivri link Wallet -p ios
+```
+
+Senden Sie nach einer JavaScript-Änderung das Update mit einem [eingeschränkten CI-Schlüssel](/de/docs/access/). Geben Sie die installierte App-Version an oder lassen Sie sie weg, um die Profilversion zu verwenden. Mit `--preview` prüfen Sie das Update ohne ZIP-Upload.
+
+```sh
+kivri push Wallet 1.0.0
+kivri ls Wallet-iOS Staging --json
+```
+
+Öffnen Sie die App mit den Standardeinstellungen, warten Sie auf den Download und starten Sie sie neu. Prüfen Sie das Release in der [Analyse](/de/docs/admin/). Bleibt die Bestätigung aus, lädt der nächste Start die letzte funktionierende Version.
+
+## Lokalen Server stoppen [#stop-server]
+
+Stoppen Sie nach dem Test API und Console mit derselben Umgebungsdatei wie beim Start.
 
 ```sh
 env -i HOME="$HOME" PATH="$PATH" docker compose --env-file "$KIVRI_HOST/kivri.env" stop admin codepush

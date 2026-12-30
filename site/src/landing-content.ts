@@ -46,19 +46,9 @@ export const features = [
 
 export const examples = [
   {
-    key: 'demo',
-    guide: 'signed-ota/#run-the-local-demo',
-    lines: ['npm ci --ignore-scripts', 'npm ci --ignore-scripts --prefix sdk', 'npm run demo'],
-  },
-  {
-    key: 'app',
-    guide: 'sdk/#first-bundle-from-console',
-    lines: [
-      'npm ci --ignore-scripts',
-      'npm ci --ignore-scripts --prefix sdk',
-      'npm ci --ignore-scripts --prefix example',
-      'npm run demo:project',
-    ],
+    key: 'cli',
+    guide: 'signed-ota/',
+    lines: ['npm install -g --ignore-scripts @kivri/cli@1.0.0', 'kivri init --dry-run'],
   },
   {
     key: 'sdk',
@@ -73,11 +63,12 @@ export const examples = [
   {
     key: 'release',
     guide: 'cli/#deploy-from-the-app',
-    lines: [
-      'kivri deploy --plan',
-      'kivri bundle list -p ios --search checkout',
-      'kivri deploy -p ios -c Staging -r 5 --preview',
-    ],
+    lines: ['kivri deploy --plan', 'kivri deploy -p ios -c Staging -r 5 --preview'],
+  },
+  {
+    key: 'status',
+    guide: 'signed-ota/#verify-launch',
+    lines: ['kivri status', 'kivri bundle list -p ios'],
   },
 ] as const;
 

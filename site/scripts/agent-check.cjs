@@ -132,7 +132,7 @@ async function checkAgent(browser, origin, standalone, errors) {
       assert.equal(await plain.locator('#install-agent').getAttribute('href'), href);
       const examples = plain.locator('.examples');
       assert.equal(await examples.locator('.copy:visible').count(), 0);
-      for (const key of ['demo', 'app', 'sdk', 'release']) {
+      for (const key of ['cli', 'sdk', 'release', 'status']) {
         await examples.locator('label:has([value=' + key + '])').click();
         assert(await examples.locator('#example-' + key + ' code').isVisible());
         assert.equal(await examples.locator('code:visible').count(), 1);

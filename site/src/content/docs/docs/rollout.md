@@ -10,7 +10,7 @@ New deployments require independent approval except `Stage` and `Staging`. Inspe
 In **New bundle**, choose the app, environment and **Initial rollout**. Select 5% and check **Plan** before running **Submit** in the linked app. Without an explicit percentage, the CLI uses the linked setting or 100%. For a ZIP, check the metadata in the preview. If it differs from an explicit selection, choose the matching file.
 
 ```sh
-npx --no-install kivri deploy -i -p ios --app Wallet-iOS -c Staging --rollout 5
+kivri deploy -i -p ios --app Wallet-iOS -c Staging --rollout 5
 ```
 
 Open **Expand rollout** from the project overview or the latest release. Check downloads, installs and failures for that label in the last 24 hours. A small sample may include neither of your test devices. Check failures before increasing the share. Select the next percentage and confirm separately for iOS and Android. A protected deployment can require another reviewer. Automated plans keep their own controls.
@@ -24,7 +24,7 @@ In **New bundle** choose **Prepare automatic rollout**. Submit the paused upload
 For the CLI use an operator for the second command. Replace v2 and 1 with the latest paused upload and its current revision. On a conflict, refresh history before deciding.
 
 ```sh
-npx --no-install kivri deploy -i -p ios --app Wallet-iOS -c Staging --rollout 5 --disabled
+kivri deploy -i -p ios --app Wallet-iOS -c Staging --rollout 5 --disabled
 kivri rollout Wallet-iOS Staging v2 start --revision 1 --set \
   '{"enabled":true,"steps":[5,25,100],"autoLimit":25,"minDevices":50,"intervalMinutes":30,"failurePercent":2}'
 ```
@@ -35,9 +35,21 @@ A stop blocks new offers. When a trial fails to reach `ready()`, the native load
 
 If the app [reports a critical failure after ready](/docs/sdk/#after-ready), a failure takes precedence over success in the same sample. Each reporting installation counts once. An active automatic plan checks the current stage, including at 100%. A separately enabled deployment policy checks its rolling window when reports arrive. Each rule waits until its own minimum number of devices has reported. Delayed reports apply when they arrive. A stop never signs an update.
 
+## Targeting and flags [#targeting-and-flags]
+
+Limit offers by installation attributes or change a [flag](/docs/flags/) independently. All attributes must match, one value per attribute is enough. Never use client attributes for authorization.
+
+Set `LABEL` to an active release.
+
+```sh
+kivri patch Wallet-iOS Staging "$LABEL" --audience '{"country":["FR","IT"]}'
+```
+
 ## Ship a canary
 
-[Sign for both environments](/docs/signed-ota/#release-and-rollback). Use the tested `packageHash` as `STAGED_HASH`. Replace `v1` with the new Production label.
+Create a separate `Production` deployment before promoting a release. For [production rollout](#read-the-stages), include `--allow-deployments Production` when signing only if both environments share the runtime, trust domain and compatible app configuration. Otherwise sign a separate build.
+
+Use the tested `packageHash` as `STAGED_HASH`. Replace `v1` with the new Production label.
 
 ```sh
 kivri promote Wallet-iOS Staging Production --expected-hash "$STAGED_HASH" --rollout 1
@@ -68,4 +80,29 @@ kivri rollout Wallet-iOS Production v1 confirm --revision 4
 
 ## Stop or recover
 
-`kivri patch Wallet-iOS Production v1 --disabled` stops new offers immediately. Already staged code may still run. A [signed rollback](/docs/signed-ota/#release-and-rollback) in Production needs a new approval. Treat device reports as advisory.
+`kivri patch Wallet-iOS Production v1 --disabled` stops new offers immediately. Already staged code may still run. A [signed rollback](#signed-rollback) in Production needs a new approval. Treat device reports as advisory.
+
+### Sign a rollback in Staging [#signed-rollback]
+
+Use an operator key to stop new offers. Set `LABEL` to the affected release. A signed rollback creates a new release with a higher sequence. With the same key the CLI retains the verified patch descriptors of the target release. When rotating keys with `--source-public-key`, the SDK uses blocks.
+
+```sh
+kivri patch Wallet-iOS Staging "$LABEL" --disabled
+```
+
+For example, after a faulty v2, use the saved hash of v1 as `TRUSTED_HASH`.
+
+Before rolling back, [verify saved data](#saved-data).
+
+```sh
+kivri rollback Wallet-iOS Staging --target v1 \
+  --expected-label v2 --expected-hash "$TRUSTED_HASH" --interactive
+```
+
+## Check saved data before rollback [#saved-data]
+
+Pause new offers first. A failed trial can revert on reopening. A device that already confirmed the faulty update needs a newer signed release. Confirm recovery only after the same installation reports the fix. Treat missing reports as unknown.
+
+The CLI and server compare the target’s signed read interval with all later declared writes for this runtime in this deployment, including paused and intermediate releases. `--data-version N` alone declares that only N can be read. An incompatible write blocks rollback. Publish compatible corrective code instead. Missing declarations require a manual check against copies of recent data, followed by terminal confirmation or `--data-compatible` in a separately authorized operator job. Use a fresh authorization after changes.
+
+This check assumes truthful declarations and complete local history. Also test embedded code, older native versions, other runtimes and shared storage. Keep trial writes reversible until `ready()`. Offline native recovery cannot consult the server.

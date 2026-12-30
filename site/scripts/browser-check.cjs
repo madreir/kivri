@@ -6,6 +6,149 @@ const { readFileSync } = require('node:fs');
 const { join, extname } = require('node:path');
 const assert = require('node:assert/strict');
 
+async function checkSnippet(block, expected) {
+  const lines = await block.locator('.ec-line .code').allTextContents();
+  // Expressive Code puts a single newline inside each empty line to preserve its height.
+  const rendered = lines.map((line) => (line === '\n' ? '' : line)).join('\n');
+  assert.equal(rendered, expected);
+  await block.locator('.copy button').press('Enter');
+  assert.equal(await block.page().evaluate(() => window.copied), expected);
+}
+
+// E2E DOC-24
+async function checkFirstUpdate(page, url, lang, standalone) {
+  const commands = [
+    'npm install -g --ignore-scripts @kivri/cli@1.0.0\nkivri init --dry-run',
+    'kivri init\nkivri init --check',
+    'kivri deploy --plan',
+    'kivri deploy -i -c Staging',
+    'kivri status',
+  ];
+  for (const [route, end] of [
+    ['', 'demo'],
+    ['signed-ota/', 'run-the-local-demo'],
+  ]) {
+    await page.goto(url + route);
+    const article = page.locator('main .sl-markdown-content');
+    assert.equal(await article.locator('h2').last().getAttribute('id'), end);
+    const demo = article.locator('a[href*="/demo/?lang="]');
+    const link = new URL(await demo.evaluate((a) => a.href));
+    assert.equal(link.pathname + link.search, '/demo/?lang=' + lang);
+    if (standalone) {
+      const home = await page.locator('.trail a[rel="home"]').evaluate((a) => a.origin);
+      assert.equal(link.origin, home);
+    } else assert.equal(link.origin, new URL(url).origin);
+    assert(
+      await demo.evaluate(
+        (a, id) =>
+          document.getElementById(id).compareDocumentPosition(a) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        end,
+      ),
+    );
+    assert.doesNotMatch(await article.innerText(), /npm run demo|git clone/);
+    await page.evaluate(mockClipboard);
+    const blocks = article.locator('.expressive-code');
+    const expected = route ? commands : commands.slice(0, 1);
+    assert.equal(await blocks.count(), expected.length);
+    for (const [i, command] of expected.entries()) await checkSnippet(blocks.nth(i), command);
+    if (route) {
+      const body = await article.innerText();
+      for (const term of [
+        'unseen',
+        'staged',
+        'confirmed',
+        'kivri init --stop',
+        'Hello from Staging',
+      ])
+        assert(body.includes(term));
+    }
+  }
+  await page.locator('site-search button').first().click();
+  const query = { en: 'Quick start', ru: 'Быстрый старт', de: 'Schnellstart' }[lang];
+  await page.locator('site-search input').first().fill(query);
+  const first = page.locator('site-search dialog a[href]').first();
+  await first.waitFor();
+  assert.equal(await first.evaluate((link) => link.href), url + 'signed-ota/');
+  await page.keyboard.press('Escape');
+}
+
+// E2E DOC-25
+async function checkCode(page, url) {
+  const markdown = await page.request.get(url + 'sdk.md');
+  assert(markdown.ok());
+  const example = (await markdown.text()).match(/^```tsx title="App\.tsx"\n([\s\S]*?)\n```$/m);
+  assert(example, 'Missing App.tsx example in ' + url + 'sdk.md');
+  for (const [colorScheme, width] of [
+    ['light', 1360],
+    ['dark', 320],
+  ]) {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width, height: 840 });
+    for (const route of ['', 'signed-ota/', 'sdk/', 'cli/']) {
+      await page.goto(url + route);
+      await page.evaluate(() => document.fonts.ready);
+      assert.equal(await page.locator('html').getAttribute('data-theme'), colorScheme);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const blocks = page.locator('main .expressive-code pre');
+      const clipped = await blocks.evaluateAll((nodes) =>
+        nodes
+          .filter((pre) => pre.scrollWidth > pre.clientWidth)
+          .map((pre) => pre.innerText.slice(0, 60)),
+      );
+      assert.deepEqual(clipped, [], url + route);
+      const language = route === 'sdk/' ? 'tsx' : 'sh';
+      const snippet = page
+        .locator('main .expressive-code:has(pre[data-language="' + language + '"])')
+        .first();
+      const colors = await snippet.locator('pre').evaluate((pre) => {
+        if (getComputedStyle(pre).filter !== 'none') return [];
+        return [
+          ...new Set(
+            [...pre.querySelectorAll('span')]
+              .filter((s) => s.textContent.trim())
+              .map((s) => getComputedStyle(s).color),
+          ),
+        ];
+      });
+      assert(colors.length >= 3, 'Expected distinct syntax colors in ' + route);
+      if (route === 'signed-ota/') {
+        const flag = page
+          .locator('main p code')
+          .filter({ hasText: /--dry-run$/ })
+          .first();
+        const lines = await flag.evaluate((node) => {
+          const text = document.createRange();
+          text.selectNodeContents(node);
+          return text.getClientRects().length;
+        });
+        assert.equal(lines, 1, 'Keep the inline --dry-run option together');
+      }
+      if (route === 'sdk/') {
+        await page.evaluate(mockClipboard);
+        assert.equal(await snippet.locator('figcaption').innerText(), 'App.tsx');
+        await checkSnippet(snippet, example[1]);
+        assert.match(
+          await blocks.first().innerText(),
+          /npm install .*@kivri\/react-native-sdk@1\.0\.0/,
+        );
+        assert(
+          await page
+            .locator('#examples')
+            .evaluate((heading) =>
+              [...document.querySelectorAll('main pre')]
+                .filter((pre) => pre.innerText.includes('npm run demo'))
+                .every(
+                  (pre) =>
+                    heading.compareDocumentPosition(pre) & Node.DOCUMENT_POSITION_FOLLOWING,
+                ),
+            ),
+        );
+      }
+    }
+  }
+}
+
 async function checkLanding(page, language, origin, prefix) {
   // E2E DOC-17
   const examples = page.locator('.examples');
@@ -22,24 +165,20 @@ async function checkLanding(page, language, origin, prefix) {
   await page.evaluate(mockClipboard);
   const commands = [
     [
-      'demo',
-      /^npm ci --ignore-scripts\nnpm ci --ignore-scripts --prefix sdk\nnpm run demo$/,
-      'signed-ota/#run-the-local-demo',
-    ],
-    [
-      'app',
-      /^npm ci --ignore-scripts\nnpm ci --ignore-scripts --prefix sdk\nnpm ci --ignore-scripts --prefix example\nnpm run demo:project$/,
-      'sdk/#first-bundle-from-console',
+      'cli',
+      /^npm install -g --ignore-scripts @kivri\/cli@1\.0\.0\nkivri init --dry-run$/,
+      'signed-ota/',
     ],
     ['sdk', /useOTA\(client, healthy\)[\s\S]*useFeatureFlag\(/, 'sdk/#connect-react-18'],
     [
       'release',
-      /^kivri deploy --plan\nkivri bundle list -p ios --search checkout\nkivri deploy -p ios -c Staging -r 5 --preview$/,
+      /^kivri deploy --plan\nkivri deploy -p ios -c Staging -r 5 --preview$/,
       'cli/#deploy-from-the-app',
     ],
+    ['status', /^kivri status\nkivri bundle list -p ios$/, 'signed-ota/#verify-launch'],
   ];
   for (const [key, pattern, guide] of commands) {
-    if (key !== 'demo') await selected.press('ArrowRight');
+    if (key !== 'cli') await selected.press('ArrowRight');
     assert.equal(await selected.getAttribute('value'), key);
     assert.equal(await current.getAttribute('id'), 'example-' + key);
     assert.equal(await current.locator('a').evaluate((a) => a.href), new URL(guide, docs).href);
@@ -49,13 +188,16 @@ async function checkLanding(page, language, origin, prefix) {
     assert(last.x + last.width <= copy.x, 'Example tabs must not overlap Copy');
     const code = await current.locator('code').textContent();
     assert.match(code, pattern);
-    if (key === 'app') {
+    if (key === 'cli') {
       const flags = await current
         .locator('.flag')
         .evaluateAll((nodes) =>
           nodes.map((node) => [node.textContent, node.getClientRects().length]),
         );
-      assert.equal(flags.filter(([flag]) => flag === '--prefix').length, 2);
+      assert.deepEqual(
+        flags.map(([flag]) => flag),
+        ['--ignore-scripts', '--dry-run'],
+      );
       assert(
         flags.every(([, lines]) => lines === 1),
         'Keep each CLI option on one line',
@@ -99,20 +241,20 @@ async function checkLanding(page, language, origin, prefix) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   assert.equal(
-    await page.locator('.hero .primary').getAttribute('href'),
+    await page.locator('.hero .console-demo').getAttribute('href'),
     '/demo/?lang=' + language,
   );
   assert.equal(
     await page.locator('footer a[href$="server/#traffic-and-cost"]').evaluate((a) => a.href),
     new URL('server/#traffic-and-cost', docs).href,
   );
-  const start = page.locator('.hero .start-local');
-  const target = new URL('signed-ota/#run-the-local-demo', docs);
+  const start = page.locator('.hero .primary');
+  const target = new URL('signed-ota/', docs);
   assert.equal(await start.evaluate((a) => a.href), target.href);
   if (target.origin === origin) {
     await start.press('Enter');
     await page.waitForURL(target.href);
-    await page.locator('#run-the-local-demo').waitFor();
+    await page.locator('#install-cli').waitFor();
   }
 }
 
@@ -325,6 +467,12 @@ async function checkLanguages(page, origin, standalone) {
   await selector.selectOption('en');
   await page.waitForURL(origin + '/404.html');
 
+  for (const [lang] of languages) {
+    const url = origin + (lang === 'en' ? '' : '/' + lang) + root;
+    await checkFirstUpdate(page, url, lang, standalone);
+    await checkCode(page, url);
+  }
+
   // E2E DOC-16
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   for (const [language] of languages) {
@@ -436,9 +584,9 @@ async function checkLanguages(page, origin, standalone) {
         const url = 'http://127.0.0.1:' + server.address().port + (standalone ? '/' : '/docs/');
         // E2E DOC-01
         await page.goto(url);
-        await page.locator('main a[href$="/signed-ota/"]').first().click();
-        assert.equal(page.url(), url + 'signed-ota/');
-        await page.locator('#run-the-local-demo').waitFor();
+        await page.locator('main a[href$="/signed-ota/#connect-app"]').first().click();
+        assert.equal(page.url(), url + 'signed-ota/#connect-app');
+        await page.locator('#install-cli').waitFor();
         await page.locator('main a[href$="/sdk/"]').first().click();
         assert.equal(page.url(), url + 'sdk/');
         await page.locator('#connect-a-native-project').waitFor();

@@ -13,6 +13,12 @@ Point each host at its static root and provide TLS. Set `VITE_DOCS_URL=https://d
 
 Starlight renders the search control. The build hook in `src/search-index.mjs` obtains the index through [Pagefind's Node API](https://pagefind.app/docs/node-api/) and writes each asset before returning. This keeps both targets free of zero-length worker files. After building both, run `npm run docs:check` from the repository root to verify compressed files, language indexes and counts.
 
+## First update
+
+The landing example, [documentation entry](src/content/docs/docs/index.mdx) and [first update](src/content/docs/docs/signed-ota.md) start with the same global CLI install and read-only plan. Keep the SDK in the app. Link to the public demo only in the final section of each introductory guide. Keep repository commands in the [optional SDK examples](src/content/docs/docs/sdk.md).
+
+Expressive Code uses the GitHub light and dark themes configured in `astro.config.mjs`. The combined build uses `astro build --force` so unchanged articles cannot point to an old stylesheet after a theme change. Use `sh` for commands and `tsx title="App.tsx"` for React examples. DOC-24 and DOC-25 check the sequence, keyboard copy, search, syntax colors and wrapping. The ZIP compatibility guide keeps its historical `quick-start` URL. Pagefind and Docs MCP should return signed OTA for a quick start search.
+
 ## SVG build dependency
 
 Astro uses SVGO 4.1.0, whose selector engine depends on domutils 3. The site scopes a css-select 7.0.0 override to SVGO so the lockfile resolves domutils 4.1.2. The upstream SVGO range still specifies css-select 6. Revisit this override when SVGO updates. Run `npm run docs:check` after both builds to check styled paths with Astro's optimizer. Rerun the browser and Pages tests after a dependency change.
@@ -43,9 +49,9 @@ For a local crawl, set `SITE_URL=http://127.0.0.1:4321` for both builds, omit `D
 
 ## Landing page
 
-**Try the Console demo** opens a static build at `/demo/`. Serve `demo/index.html` at that path. The demo opens the Wallet overview. Choose **Projects** to create another project or **Awaiting review → Release v4** to review an update. The demo loads only when opened and keeps sample changes in memory. Both `site:dev` and `site:build` build it first. After editing Console code, run `npm --prefix site run console:demo` and refresh the dev preview. The standalone docs link back to the demo on `SITE_URL`.
+**Connect your app** opens the [first update guide](src/content/docs/docs/signed-ota.md). The secondary link **Try the Console demo** opens a static build at `/demo/`. Serve `demo/index.html` at that path. The demo opens the Wallet overview. Choose **Projects** to create another project or **Awaiting review → Release v4** to review an update. The demo loads only when opened and keeps sample changes in memory. Both `site:dev` and `site:build` build it first. After editing Console code, run `npm --prefix site run console:demo` and refresh the dev preview. The standalone docs link back to the demo on `SITE_URL`.
 
-[Landing.astro](src/components/Landing.astro) links the feature list to the guides. [Examples.astro](src/components/Examples.astro) switches between the terminal demo, [React Native sample](../example/README.md), React hooks and the target plan and signed preview in the CLI. Keep the commands in sync with the [CLI guide](src/content/docs/docs/cli.md#deploy-from-the-app). Native radio buttons work without JavaScript. Keep the byte counts in sync with [the SDK measurement](src/content/docs/docs/sdk.md#block-reuse) and DOC-17.
+[Landing.astro](src/components/Landing.astro) links the feature list to the guides. [Examples.astro](src/components/Examples.astro) switches between global CLI setup, React hooks, release preview and status checks. Keep the commands in sync with the [CLI guide](src/content/docs/docs/cli.md#deploy-from-the-app). Native radio buttons work without JavaScript. Keep the byte counts in sync with [the SDK measurement](src/content/docs/docs/sdk.md#block-reuse) and DOC-17.
 
 ## Docs MCP
 
@@ -58,7 +64,7 @@ npm ci --ignore-scripts --prefix site/mcp
 npm run demo:mcp
 ```
 
-Open the printed loopback URL and choose a client. The demo uses port 8787 or a free port if it is busy. Set `DOCS_MCP_PORT` to request a specific port. It serves the combined site from memory with local commands and links. If the combined build is missing, it builds a disposable copy. Use `npm run demo:mcp -- --fresh` after editing the docs. Ctrl+C stops the preview. The regular Astro development server serves pages only.
+Open the printed loopback URL and choose a client. The demo uses port 8787 or a free port if it is busy. Set `DOCS_MCP_PORT` to request a specific port. It serves the combined site from memory with local commands and links. If the combined build or its demo is missing, it builds the guides and the isolated Console in a disposable directory. This uses the root and site dependencies. Use `npm run demo:mcp -- --fresh` after editing the docs or demo. Ctrl+C stops the preview. The regular Astro development server serves pages only.
 
 ### Publish the service
 

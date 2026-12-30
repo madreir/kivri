@@ -56,7 +56,7 @@ kivri check -p ios --project-dir ./mobile --baseline "$KIVRI_BASELINE" --change 
 
 Check the build provenance, commit, `packageHash`, target, audience and rollout. A separate reviewer supplies the resulting `review` as protected `KIVRI_REVIEW`. Reading it from the candidate itself removes this protection. The protected job recomputes the receipt. Use trusted tools outside the checkout and never execute its scripts with credentials. Set `KIVRI_BASELINE` to the protected reference path, `KIVRI_CHANGE=fix` and `KIVRI_COMMIT` to the reviewed SHA. The last variable defaults to `GITHUB_SHA` or `CI_COMMIT_SHA`. The signing job receives only the release PEM path or KMS ARN.
 
-When using a [private source map or saved data declaration](/docs/signed-ota/#incident), add the same `--source-map`, `--data-version` and `--reads-data` arguments as applicable to `check` and `scripts/publish.sh`. The review binds the map hash and data declaration.
+When using a [private source map or saved data declaration](/docs/doctor/#incident), add the same `--source-map`, `--data-version` and `--reads-data` arguments as applicable to `check` and `scripts/publish.sh`. The review binds the map hash and data declaration.
 
 ```sh
 PROJECT=Wallet-iOS PROJECT_DIR=./mobile ALLOW_DEPLOYMENTS=Production ROLLOUT=10 \

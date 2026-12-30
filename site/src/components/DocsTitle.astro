@@ -1,7 +1,6 @@
 ---
 import PageTitle from '@astrojs/starlight/components/PageTitle.astro';
 import { docsFor, guideAddress, homeFor } from '../docs';
-import { standalone, landingOrigin, sitePath } from '../origins.mjs';
 import { landing } from '../i18n/landing';
 import type { Language } from '../i18n/languages';
 
@@ -42,9 +41,3 @@ const { slug } = guideAddress(entry.id);
     text-underline-offset: 0.25em;
   }
 </style>
-
-{slug === 'admin' && (
-  <p>
-    <a href={`${standalone ? landingOrigin : sitePath}/demo/?lang=${lang}`}>{t.demo}</a>
-  </p>
-)}

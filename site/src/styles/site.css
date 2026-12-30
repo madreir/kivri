@@ -204,7 +204,7 @@ h1 span {
   margin-top: 16px;
   gap: 8px 18px;
 }
-.hero-links .start-local {
+.hero-links .console-demo {
   color: var(--ink);
   font-weight: 550;
   text-decoration: underline;

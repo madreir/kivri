@@ -1,5 +1,17 @@
 # Release checks
 
+## First update from the guides on 2026-12-30 <a id="docs-onboarding"></a>
+
+macOS arm64, Node 24.24.0, npm 11.21.3. Temporary React Native 0.87.1 projects, isolated homes, test keys and loopback services. No user project, real device, customer infrastructure or production release.
+
+| ID | Reproduce | Observed |
+| --- | --- | --- |
+| DOCS-01 | Install `@kivri/cli@1.0.0` with `npm install -g --ignore-scripts` in a private prefix. Run `init --dry-run`, `init`, `init --check` and `deploy --plan` in a stock app. Preview iOS and try the wrong deployment. Send a text change to Staging with `deploy -i -c Staging` once per platform. | A fresh npm cache resolved the published version after stale metadata failed. The published CLI matched the release archive. The plan listed both native targets. Production was rejected. Signed v1 reached both local Staging deployments and `status` reported `unseen`. |
+| DOCS-02 | Open an iOS Release build without Metro on a disposable iPhone 16 Simulator with iOS 18.6. Read `status`, terminate and relaunch. Check the visible text and label. | Observed `Local bundle` and `staged`, then `Hello from Staging` and `confirmed` for v1. For this run the OTA upload preceded the native build and the original text was restored before compiling the binary. This checks delivery and relaunch, not patch size. Removed the simulator. |
+| DOCS-03 | Use the installed SDK 1.0.0 with a simulated Android store. Call `sync()` and `flush()`, simulate the next launch, confirm and flush again. Stop local services with `init --stop` and restore app files with `init --undo`. | The Android label moved from `staged` to `confirmed`. The original JS registration returned. No Android system image was installed. Native Android loading and port forwarding were not exercised in this check. |
+| DOCS-04 | In another app install SDK 1.0.0 from npm as an exact dependency. Generate two throwaway key pairs and try manual `init Wallet-iOS Staging` with and without `--dry-run`. Run `doctor` and type-check the React setup, late error and delivery snippets with app-specific components and callbacks declared in the fixture. | Preview left no profile. Apply wrote `ios-42` and the expected version. The iOS checks passed, Android showed the expected disabled profile. All three TSX examples compiled against the published SDK. |
+| DOCS-05 | Repeat the published CLI instructions in order on a second disposable app and iPhone 16 Simulator. Build Release first, open without Metro, edit one line, preview the target with `deploy --plan` and submit to iOS Staging interactively. | The app showed `Local bundle` before submission. The platform went from `empty` to `unseen` for v1. After reopening, `staged` appeared with the old text still visible. On the next launch `Hello from Staging` and `confirmed` matched v1. Stopped the local service, restored the JS registration and removed the simulator. |
+
 ## Binary version selection on 2026-12-25 <a id="local-versions"></a>
 
 | ID | Reproduce | Observed |

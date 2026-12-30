@@ -5,9 +5,11 @@ description: Запустите API и Console через Docker Compose и оц
 
 import Estimate from '../../../../components/Estimate.astro';
 
+Чтобы проверить приложение локально, [запустите Staging через CLI](/ru/docs/signed-ota/). Дальше показано, как развернуть отдельный сервер.
+
 ## Локальная установка [#minimal-local-setup]
 
-Для короткой пробы запустите `npm run demo:console`. Для нового локального сервера откройте корень проверенного комплекта. Нужны Unix, Node 24, Docker Compose v2 и учётная запись без root. Замените адрес устройств на свой конечный адрес HTTPS. Выберите новый каталог вне репозитория. Для PostgreSQL и существующих установок см. [подготовку хоста и обновление](/ru/docs/production/#new-host).
+Для нового локального сервера откройте корень проверенного комплекта. Нужны Unix, Node 24, Docker Compose v2 и учётная запись без root. Замените адрес устройств на свой конечный адрес HTTPS. Выберите новый каталог вне репозитория. Для PostgreSQL и существующих установок см. [подготовку хоста и обновление](/ru/docs/production/#new-host).
 
 ```sh
 KIVRI_HOST="$HOME/.kivri-local-host"
@@ -24,7 +26,43 @@ curl -fsS http://127.0.0.1:3000/health
 
 Проверьте, что поле `db` равно `ok`. Откройте [Console](/ru/docs/admin/) по адресу `http://127.0.0.1:8080` с ключом `ADMIN_ACCESS_KEY` из закрытого файла. До его отключения проверьте доступ второго администратора. Перед подключением телефонов настройте [прокси для устройств](/ru/docs/production/#separate-public-and-private-routes). Для [старых клиентов ZIP](/ru/docs/quick-start/) используйте отдельный сервер.
 
-Закрытый API доступен на порту 3000. Compose синхронизирует схему при запуске. Перед обновлением сделайте общую [копию](/ru/docs/operations/#back-up-and-restore) SQLite и пакетов. Для остановки локального сервера используйте тот же профиль.
+Закрытый API доступен на порту 3000. Compose синхронизирует схему при запуске. Перед обновлением сделайте общую [копию](/ru/docs/operations/#back-up-and-restore) SQLite и пакетов.
+
+## Зарегистрировать приложение и ключи [#server-and-keys]
+
+Для командного проекта [подключитесь через Console](/ru/docs/cli/#connect-a-console-project). Для ручной регистрации отдельного приложения проверьте `STRICT_DELIVERY=true` и [войдите как администратор](/ru/docs/cli/#server-login). Создайте по приложению для каждой платформы и отдельное окружение для каждого этапа выпуска.
+
+```sh
+kivri keygen Wallet-iOS
+kivri app add Wallet-iOS
+kivri app signing Wallet-iOS --public-key ~/.kivri/keys/Wallet-iOS/codepush-public.pem
+kivri deployment add Wallet-iOS Staging
+```
+
+[Настройте SDK](/ru/docs/sdk/#connect-a-native-project) с ключом окружения Staging, открытым ключом PEM и runtime `ios-42`. Для конфигурации нужен [отдельный ключ](/ru/docs/access/#pin-configuration-responses). Перед первой доставкой установите нативную сборку Release.
+
+Штатная нативная сборка также сохраняет [локальную базу Hermes](/ru/docs/cli/#hermes-patches) для первого обновления.
+
+### Проверить подписанный релиз в Staging [#test-in-staging]
+
+В корне приложения один раз привяжите проект. CLI найдёт ключ, созданный для `Wallet-iOS`. Если ключ уже был, [укажите путь к нему при привязке](/ru/docs/cli/#push-a-signed-update).
+
+```sh
+kivri link Wallet -p ios
+```
+
+Измените JavaScript и отправьте обновление с [ключом CI для этого окружения](/ru/docs/access/). Укажите версию установленного приложения или опустите её, чтобы взять версию из профиля. Для проверки без загрузки ZIP добавьте `--preview`.
+
+```sh
+kivri push Wallet 1.0.0
+kivri ls Wallet-iOS Staging --json
+```
+
+Если вы не меняли режим доставки, откройте приложение, дождитесь загрузки и перезапустите его. Проверьте метку релиза в [аналитике](/ru/docs/admin/). Если приложение не подтвердит пробный запуск, при следующем старте вернётся рабочая версия.
+
+## Остановить локальный сервер [#stop-server]
+
+Завершив проверку, остановите API и Console. Используйте тот же файл окружения, что и при запуске.
 
 ```sh
 env -i HOME="$HOME" PATH="$PATH" docker compose --env-file "$KIVRI_HOST/kivri.env" stop admin codepush

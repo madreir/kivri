@@ -23,7 +23,7 @@ Use `search_docs` with `lang` set to `en`, `ru` or `de`. Pass the returned `slug
 
 ## Run locally or self-host
 
-From the repository root with Node 24, open the printed address after startup. For hosting, forward only `POST /mcp` to `127.0.0.1:8787` and preserve Host and Origin. Static files alone cannot answer MCP requests.
+With Node.js 24, run these commands from the root of a separate [Kivri checkout](https://github.com/madreir/kivri). Open the address printed in the terminal. For hosting, forward only `POST /mcp` to `127.0.0.1:8787` and preserve Host and Origin. Static files alone cannot answer MCP requests.
 
 ```sh
 npm ci --ignore-scripts

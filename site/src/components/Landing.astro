@@ -57,17 +57,17 @@ const application = {
         </h1>
         <p class="lede">{t.lede}</p>
         <div class="cta">
-          <a class="btn primary" href={`${sitePath}/demo/?lang=${lang}`}>
+          <a class="btn primary" href={docs('signed-ota/')}>
             <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
               <path
-                d="M5 3.5v13L16 10z"
+                d="M3 10h14m-6-6 6 6-6 6"
                 fill="none"
                 stroke="currentColor"
                 stroke-linejoin="round"
                 stroke-width="1.8"
               />
             </svg>
-            {t.demo}
+            {t.start}
           </a>
           {sitePath ? (
             <a class="btn" href={docs('ai/')}>
@@ -78,8 +78,8 @@ const application = {
           )}
         </div>
         <div class="hero-links">
-          <a class="free start-local" href={docs('signed-ota/#run-the-local-demo')}>
-            {t.start}
+          <a class="free console-demo" href={`${sitePath}/demo/?lang=${lang}`}>
+            {t.demo}
           </a>
           <a class="free" href={docs('licensing/')}>
             {t.free}

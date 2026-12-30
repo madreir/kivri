@@ -80,6 +80,10 @@ export function checkDiscovery() {
       assert(index.includes('(' + link + ')') && body.includes('[HTML](' + url + ')'), link);
       const locale = slug.includes('/') ? slug.split('/')[0] + '/' : '';
       assert(body.includes('[Kivri](' + home + '/' + locale + ')'), link);
+      if (['index', 'signed-ota', 'admin'].includes(name)) {
+        const lang = locale.slice(0, -1) || 'en';
+        assert(body.includes('(' + home + '/demo/?lang=' + lang + ')'), link);
+      }
       assert(full.get(locale).includes(body), link);
     }
     const originals = guides.filter(({ slug }) => !slug.includes('/'));

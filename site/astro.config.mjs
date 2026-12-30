@@ -113,8 +113,18 @@ export default defineConfig({
       logo: { light: './src/assets/mark-light.svg', dark: './src/assets/mark-dark.svg', alt: '' },
       favicon: '/favicon.svg',
       customCss: ['./src/styles/docs.css'],
-      // Grayscale syntax themes, to match the monochrome palette.
-      expressiveCode: { themes: ['min-dark', 'min-light'] },
+      expressiveCode: {
+        themes: ['github-dark', 'github-light'],
+        minSyntaxHighlightingColorContrast: 4.5,
+        defaultProps: { wrap: true, overridesByLang: { 'sh,bash': { frame: 'none' } } },
+        styleOverrides: {
+          borderRadius: '0.65rem',
+          codeFontFamily: 'var(--sl-font-mono)',
+          codeFontSize: '0.9rem',
+          codeLineHeight: '1.65',
+          frames: { frameBoxShadowCssValue: 'none' },
+        },
+      },
       head: [
         {
           tag: 'meta',
@@ -127,19 +137,19 @@ export default defineConfig({
         {
           ...localized('Start here', 'Начало работы', 'Einstieg'),
           items: [
-            { ...localized('Introduction', 'Введение', 'Einführung'), slug: page('') },
             {
-              ...localized(
-                'First signed update',
-                'Первое подписанное обновление',
-                'Erstes signiertes Update',
-              ),
+              ...localized('Connect your app', 'Подключить приложение', 'App verbinden'),
+              slug: page(''),
+            },
+            {
+              ...localized('First OTA update', 'Первое OTA-обновление', 'Erstes OTA-Update'),
               slug: page('signed-ota'),
             },
             {
               ...localized('React Native SDK', 'SDK для React Native', 'React-Native-SDK'),
               slug: page('sdk'),
             },
+            { ...localized('CLI reference', 'Команды CLI', 'CLI-Referenz'), slug: page('cli') },
             { ...localized('Server', 'Сервер', 'Server'), slug: page('server') },
             {
               ...localized('Console', 'Console', 'Console'),
@@ -270,7 +280,6 @@ export default defineConfig({
           ...localized('Reference', 'Справочники', 'Referenz'),
           collapsed: true,
           items: [
-            { label: 'CLI', slug: page('cli') },
             {
               ...localized('Configuration', 'Конфигурация', 'Konfiguration'),
               slug: page('configuration'),
@@ -300,7 +309,11 @@ export default defineConfig({
           collapsed: true,
           items: [
             {
-              ...localized('Quick start', 'Быстрый старт', 'Schnellstart'),
+              ...localized(
+                'Existing ZIP clients',
+                'Существующие ZIP-клиенты',
+                'Bestehende ZIP-Clients',
+              ),
               slug: page('quick-start'),
             },
             {

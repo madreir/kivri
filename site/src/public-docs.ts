@@ -2,7 +2,7 @@ import { getCollection } from 'astro:content';
 import { agent } from './i18n/agent';
 import { agentOptions } from './agent-config.mjs';
 import { guideAddress, homeFor } from './docs';
-import { sitePath, split } from './origins.mjs';
+import { landingOrigin, sitePath, split } from './origins.mjs';
 
 export async function publishedGuides() {
   const docs = await getCollection('docs', ({ data }) => !data.draft && data.pagefind !== false);
@@ -42,6 +42,7 @@ function prose(line: string, base: URL, lang: Guide['lang']) {
     )
     .replace(/\]\((#[^)]+)\)/g, (_, fragment) => '](' + new URL(fragment, base).href + ')')
     .replace(/\]\(\/(?!\/)([^)]*)\)/g, (_, href) => {
+      if (href.startsWith('demo/')) return '](' + new URL('/' + href, landingOrigin).href + ')';
       // A split deployment keeps local HTML mirrors under /docs/ on the landing host.
       const route = split ? href.replace(/^((?:ru\/|de\/)?)docs\//, '$1') : href;
       return '](' + new URL('/' + route, base).href + ')';
